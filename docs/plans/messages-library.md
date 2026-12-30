@@ -200,7 +200,7 @@ Each task ends with `make check`, the godoc, the README and a line in
 ### Release v0.1.0: Locations, for M4
 
 - [x] **1. Tooling and this plan.**
-- [ ] **2. Spec copies.** The chapters and the examples, in `testdata/spec`,
+- [x] **2. Spec copies.** The chapters and the examples, in `testdata/spec`,
   unchanged, with the copyright notice.
 - [x] **3. URLs and parameters.** The code that the packages share.
 - [ ] **4. Locations.** GET list, GET object, and the GET and PUT of the Receiver

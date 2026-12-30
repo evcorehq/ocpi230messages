@@ -11,6 +11,8 @@ with the section names of Conventional Changelog. The project follows
 ### Documentation
 
 - The plan of the library, in `docs/plans/messages-library.md`.
+- Unchanged copies of the spec chapters and examples that the tests read, in
+  `testdata/spec`.
 
 ### Build System
 
