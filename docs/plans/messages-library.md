@@ -157,6 +157,7 @@ records the gap in the godoc, unless the table says otherwise.
 | Nothing says how to escape an identifier in a URL | Percent-encoding, as RFC 3986 defines |
 | The identifiers `.` and `..` are valid CiStrings, but HTTP software removes such segments | Refuses to build the URL, because the request would reach another object |
 | An empty text is a valid CiString, but as a segment of a URL it names no object | An error, when the URL is built and when it is read |
+| The example of a PUT, "add an EVSE", leaves out required fields of the Connector, and its `physical_reference` is a number | Refuses it: "When not all required fields are specified, the object may be discarded" |
 | Country codes and identifiers ignore case, but nothing says so for a URL | Compares body and URL without case |
 
 ## Inputs that need a test
@@ -205,7 +206,7 @@ Each task ends with `make check`, the godoc, the README and a line in
 - [x] **3. URLs and parameters.** The code that the packages share.
 - [x] **4. Locations.** GET list, GET object, and the GET and PUT of the Receiver
   Interface.
-- [ ] **5. PATCH.** The shared code, and the PATCH of Location, EVSE and
+- [x] **5. PATCH.** The shared code, and the PATCH of Location, EVSE and
   Connector.
 
 ### Release v0.2.0: the modules that push objects

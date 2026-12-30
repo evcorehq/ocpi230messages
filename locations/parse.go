@@ -9,6 +9,7 @@ import (
 	"github.com/evcorehq/ocpi230http"
 	"github.com/evcorehq/ocpi230messages"
 	"github.com/evcorehq/ocpi230messages/internal/request"
+	types "github.com/evcorehq/ocpi230types"
 )
 
 // ParseSender reads a request to the Sender Interface: a [GetList] or a
@@ -52,7 +53,8 @@ func ParseSender(method, path string, query url.Values) (Request, error) {
 }
 
 // ParseReceiver reads a request to the Receiver Interface: a
-// [GetClientOwnedObject], a [PutLocation], a [PutEVSE] or a [PutConnector].
+// [GetClientOwnedObject], a [PutLocation], a [PutEVSE], a [PutConnector], a
+// [PatchLocation], a [PatchEVSE] or a [PatchConnector].
 //
 // The path is the escaped part of the URL after the endpoint URL, as in
 // url.URL.EscapedPath, with or without a "/" in front. A GET request has no
@@ -61,13 +63,15 @@ func ParseSender(method, path string, query url.Values) (Request, error) {
 // It returns an error that wraps:
 //   - [ocpi230messages.ErrUnknownRequest] if the path does not have three, four
 //     or five segments.
-//   - [ocpi230messages.ErrMethodNotAllowed] if the method is not GET or PUT.
+//   - [ocpi230messages.ErrMethodNotAllowed] if the method is not GET, PUT or
+//     PATCH.
 //   - [ocpi230http.ErrInvalidJSON] if the body is not valid JSON.
 //
 // For any other fault it returns an error that joins one
 // *types.ValidationError for each parameter and field that is wrong. A
 // country_code, a party_id or an identifier in the body that is not the same as
-// in the URL is wrong. The case makes no difference.
+// in the URL is wrong. The case makes no difference. The other fields of a
+// PATCH are not checked here: Apply does that.
 //
 // Spec: OCPI 2.3.0 Edition 2, Locations, Receiver Interface.
 //
@@ -88,6 +92,8 @@ func ParseReceiver(
 		return readGetClientOwnedObject(segments)
 	case http.MethodPut:
 		return readPutRequest(objectSegments, segments, body)
+	case http.MethodPatch:
+		return readPatchRequest(objectSegments, segments, body)
 	default:
 		return nil, ocpi230messages.ErrMethodNotAllowed
 	}
@@ -125,6 +131,33 @@ func readPutRequest(
 		found, err := readPut(segments, body, matchConnector)
 
 		return resultOf(PutConnector{put: found}, err)
+	}
+}
+
+// readPatchRequest reads a PATCH request. The number of segments after the
+// owner decides the class of the object.
+//
+//nolint:ireturn // ParseReceiver returns the interface.
+func readPatchRequest(
+	objectSegments int, segments []string, body json.RawMessage,
+) (Request, error) {
+	switch objectSegments {
+	case locationSegments:
+		found, err := readPatch[types.Location](
+			segments, body, matchLocationPatch,
+		)
+
+		return resultOf(PatchLocation{patch: found}, err)
+	case evseSegments:
+		found, err := readPatch[types.EVSE](segments, body, matchEVSEPatch)
+
+		return resultOf(PatchEVSE{patch: found}, err)
+	default:
+		found, err := readPatch[types.Connector](
+			segments, body, matchConnectorPatch,
+		)
+
+		return resultOf(PatchConnector{patch: found}, err)
 	}
 }
 

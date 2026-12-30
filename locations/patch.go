@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 
+	"github.com/evcorehq/ocpi230http"
 	"github.com/evcorehq/ocpi230messages"
 	"github.com/evcorehq/ocpi230messages/internal/request"
 	types "github.com/evcorehq/ocpi230types"
@@ -18,15 +19,31 @@ type patch[T ocpi230messages.Patchable] struct {
 	changes ocpi230messages.Patch[T]
 }
 
-// matcher returns an error for each identifier in the changes that is not the
-// same as in the URL. An identifier that is missing or null is not checked.
-type matcher[T ocpi230messages.Patchable] func(
-	named target, changes ocpi230messages.Patch[T],
-) error
+// bodyFields is the body of a PATCH request, as [ocpi230messages.Patch] gives
+// it: Field returns nil if a field is missing or null.
+type bodyFields interface {
+	Field(name string) json.RawMessage
+}
+
+// rawFields holds the fields of a body that [ocpi230messages.NewPatch] refuses.
+type rawFields map[string]json.RawMessage
+
+// Field returns the JSON value of a field, or nil if it is missing or null.
+func (f rawFields) Field(name string) json.RawMessage {
+	if string(f[name]) == request.Null {
+		return nil
+	}
+
+	return f[name]
+}
+
+// matcher returns an error for each identifier in the body that is not the same
+// as in the URL. An identifier that is missing or null is not checked.
+type matcher func(named target, body bodyFields) error
 
 // newPatch creates a patch for the object that named names.
 func newPatch[T ocpi230messages.Patchable](
-	named target, changes ocpi230messages.Patch[T], match matcher[T],
+	named target, changes ocpi230messages.Patch[T], match matcher,
 ) (patch[T], error) {
 	err := errors.Join(
 		request.Require(patchSection, append(
@@ -132,30 +149,26 @@ func (p PatchEVSE) EvseUid() types.CiString36 {
 }
 
 // matchLocationPatch checks the country_code, the party_id and the id.
-func matchLocationPatch(
-	named target, changes ocpi230messages.Patch[types.Location],
-) error {
+func matchLocationPatch(named target, body bodyFields) error {
 	return errors.Join(
 		matchField(request.Field{
 			Name: countryCodeName, Type: ciString2Type,
-			Value: changes.Field(countryCodeName),
+			Value: body.Field(countryCodeName),
 		}, named.owner.countryCode, types.NewCiString2),
 		matchField(request.Field{
 			Name: partyIdName, Type: ciString3Type,
-			Value: changes.Field(partyIdName),
+			Value: body.Field(partyIdName),
 		}, named.owner.partyId, types.NewCiString3),
 		matchField(request.Field{
-			Name: idName, Type: ciString36Type, Value: changes.Field(idName),
+			Name: idName, Type: ciString36Type, Value: body.Field(idName),
 		}, named.path.locationId, types.NewCiString36),
 	)
 }
 
 // matchEVSEPatch checks the uid.
-func matchEVSEPatch(
-	named target, changes ocpi230messages.Patch[types.EVSE],
-) error {
+func matchEVSEPatch(named target, body bodyFields) error {
 	return matchField(request.Field{
-		Name: uidName, Type: ciString36Type, Value: changes.Field(uidName),
+		Name: uidName, Type: ciString36Type, Value: body.Field(uidName),
 	}, *named.path.evseUid, types.NewCiString36)
 }
 
@@ -174,4 +187,43 @@ func matchField[T request.Text[T]](
 	}
 
 	return request.Match(field.Name, field.Type, patchSection, inURL, inBody)
+}
+
+// readPatch creates a patch from a request that was received.
+func readPatch[T ocpi230messages.Patchable](
+	segments []string, body json.RawMessage, match matcher,
+) (patch[T], error) {
+	party, ownerErr := readOwner(patchSection, segments)
+	path, pathErr := readObjectPath(patchSection, segments[ownerSegments:])
+	changes, bodyErr := ocpi230messages.NewPatch[T](body)
+
+	named := target{owner: party, path: path}
+
+	// Only one of them has fields: changes has none if NewPatch refused body.
+	err := errors.Join(
+		ownerErr, pathErr, bodyErr,
+		match(named, changes), match(named, refusedFields(body, bodyErr)),
+	)
+	if err != nil {
+		return patch[T]{}, err
+	}
+
+	return patch[T]{target: named, changes: changes}, nil
+}
+
+// refusedFields returns the fields of a body that NewPatch refused only for its
+// last_updated, so that the other faults come back too. It returns none for any
+// other body.
+func refusedFields(body json.RawMessage, bodyErr error) rawFields {
+	if bodyErr == nil || errors.Is(bodyErr, ocpi230http.ErrInvalidJSON) {
+		return nil
+	}
+
+	var fields rawFields
+
+	if json.Unmarshal(body, &fields) != nil {
+		return nil
+	}
+
+	return fields
 }

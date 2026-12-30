@@ -3,6 +3,7 @@
 package locations_test
 
 import (
+	"io/fs"
 	"net/http"
 	"net/url"
 	"os"
@@ -123,4 +124,61 @@ func withZones(query url.Values) url.Values {
 	}
 
 	return query
+}
+
+// TestSpecPatches reads the example of each PATCH, with its body, and builds
+// the same URL and body again.
+func TestSpecPatches(t *testing.T) {
+	t.Parallel()
+
+	const (
+		patchExamples = 4
+		fileGroup     = 2
+	)
+
+	spec := os.DirFS("../testdata/spec")
+
+	chapter, err := fs.ReadFile(spec, "mod_locations.asciidoc")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	examples := regexp.MustCompile(
+		`PATCH To URL: (\S+)\s+include::(\S+)\[]`,
+	).FindAllStringSubmatch(string(chapter), allExamples)
+	if len(examples) != patchExamples {
+		t.Errorf("got %d examples, want %d", len(examples), patchExamples)
+	}
+
+	for _, example := range examples {
+		body, err := fs.ReadFile(spec, example[fileGroup])
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		checkPatch(t, example[urlGroup], body)
+	}
+}
+
+// checkPatch checks that the PATCH with the body is the same after it is read.
+func checkPatch(t *testing.T, address string, body []byte) {
+	t.Helper()
+
+	sent, err := url.Parse(address)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, path, _ := strings.Cut(sent.EscapedPath(), moduleName)
+
+	got, err := locations.ParseReceiver(http.MethodPatch, path, body)
+	if err != nil {
+		t.Fatalf("%s: %v", sent, err)
+	}
+
+	checkSameURL(t, got, sent)
+
+	if got.Method() != http.MethodPatch || string(got.Body()) != string(body) {
+		t.Errorf("got %s, %s", got.Method(), got.Body())
+	}
 }

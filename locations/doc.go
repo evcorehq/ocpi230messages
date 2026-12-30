@@ -1,7 +1,7 @@
 // Package locations has the requests of the Locations module of OCPI 2.3.0
 // Edition 2: their method, URL, parameters and body.
 //
-// The package is in development. Reading a PATCH comes next.
+// The package is in development. It has each request of the module.
 //
 // # Sending
 //
@@ -16,11 +16,17 @@
 // so use a type switch. There is a function for each interface, because the
 // same path means a different thing on each.
 //
+// # PATCH
+//
+// The body of a PATCH holds only the fields that change. Its Patch method
+// returns them, and Apply of ocpi230messages.Patch puts them on the stored
+// object. If the object is not stored, the other platform "should do a PUT".
+//
 // # Parents
 //
-// When a PUT holds an EVSE or a Connector, "the Receiver SHALL also set the new
-// last_updated value on the parent" objects. This package does not do that,
-// because it needs the stored Location.
+// When a PUT or a PATCH holds an EVSE or a Connector, "the Receiver SHALL also
+// set the new last_updated value on the parent" objects. This package does not
+// do that, because it needs the stored Location.
 //
 // # Errors
 //
