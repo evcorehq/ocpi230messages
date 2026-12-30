@@ -24,7 +24,6 @@ const (
 	separator    = "/"
 	oneSegment   = 1
 	firstSegment = 0
-	noFaults     = 0
 	parent       = ".."
 	section      = "Locations, GET Object: Request Parameters"
 	// hardId holds each character that has a meaning in a URL.
@@ -142,6 +141,16 @@ func TestURL_RefusesDotSegments(t *testing.T) {
 	}, nil)
 
 	checkFaults(t, err, types.ErrInvalidValue, locationName, evseName)
+}
+
+func TestURL_RefusesAnEmptySegment(t *testing.T) {
+	t.Parallel()
+
+	_, err := request.URL(
+		newURL(t, endpoint), []request.Parameter{idOf("")}, nil,
+	)
+
+	checkFaults(t, err, types.ErrEmptyValue, locationName)
 }
 
 func TestURL_NeedsAnEndpoint(t *testing.T) {
@@ -270,19 +279,33 @@ func throughURL(
 	)
 }
 
-// FuzzRead checks that Read never fails with another error than a
-// [*types.ValidationError].
+// FuzzRead checks that Read refuses a segment with the right error and without
+// a value.
 func FuzzRead(f *testing.F) {
 	for _, seed := range []string{locationId, "%2F", "%", "%zz", "é", ""} {
 		f.Add(seed)
 	}
 
 	f.Fuzz(func(t *testing.T, segment string) {
-		_, err := request.Read(
+		got, err := request.Read(
 			section, idOf(segment), types.NewCiString36,
 		)
-		if err != nil && len(types.ValidationErrors(err)) == noFaults {
-			t.Errorf("got %v", err)
+		if err == nil {
+			return
+		}
+
+		want := faultOf(segment)
+		if !errors.Is(err, want) || got != (types.CiString36{}) {
+			t.Errorf("got %q, %v, want %v", got, err, want)
 		}
 	})
+}
+
+// faultOf returns the sentinel for a segment that Read refuses.
+func faultOf(segment string) error {
+	if segment == "" {
+		return types.ErrEmptyValue
+	}
+
+	return types.ErrInvalidValue
 }
