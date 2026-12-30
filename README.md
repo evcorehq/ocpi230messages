@@ -56,3 +56,7 @@ the [Contributor License Agreement](CLA.md).
 ## License
 
 [MIT](LICENSE), copyright Alexis Sánchez.
+
+The files in `testdata/spec` are unchanged copies of the OCPI specification,
+copyright EVRoaming Foundation, under
+[their own license](testdata/spec/SOURCE.md).
