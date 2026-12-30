@@ -222,7 +222,9 @@ func checkSentAgain(t *testing.T, want locations.Request) {
 
 	address, err := want.URL(must[types.URL](t)(types.NewURL(endpoint)))
 	if err != nil {
-		return // An identifier is "." or "..".
+		checkDotSegments(t, err)
+
+		return
 	}
 
 	sent := must[*url.URL](t)(url.Parse(address))
@@ -231,5 +233,20 @@ func checkSentAgain(t *testing.T, want locations.Request) {
 	got, err := locations.ParseSender(http.MethodGet, path, sent.Query())
 	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Errorf("got %v, %v, want %v", got, err, want)
+	}
+}
+
+// checkDotSegments checks that each fault in err is an identifier "." or "..",
+// the only ones that a URL cannot hold.
+func checkDotSegments(t *testing.T, err error) {
+	t.Helper()
+
+	faults := types.ValidationErrors(err)
+	if faults == nil || slices.ContainsFunc(
+		faults, func(fault *types.ValidationError) bool {
+			return fault.Value != "." && fault.Value != ".."
+		},
+	) {
+		t.Errorf("got %v, want only faults of dot segments", err)
 	}
 }
