@@ -1,5 +1,6 @@
 // Package request holds the code that the packages of the functional modules
-// share: it builds and reads the URL of a request.
+// share: it builds and reads the URL of a request, and compares the URL with
+// the body.
 package request
 
 import (
@@ -29,6 +30,13 @@ type Parameter struct {
 	Type string
 	// Value is the text, not escaped.
 	Value string
+}
+
+// Text is a type of ocpi230types that holds text and ignores case, such as
+// types.CiString36.
+type Text[T any] interface {
+	Value() string
+	Equal(other T) bool
 }
 
 // Require returns an error that joins one [*types.ValidationError] for each
@@ -170,6 +178,23 @@ func Read[T any](
 	}
 
 	return value, nil
+}
+
+// Match returns a [*types.ValidationError] that wraps [types.ErrInvalidValue]
+// if inBody is not the same as inURL, ignoring case. The field is that of the
+// body, and the section is the one that lists the parameter.
+func Match[T Text[T]](
+	field, typeName, section string,
+	inURL, inBody T,
+) error {
+	if inBody.Equal(inURL) {
+		return nil
+	}
+
+	return refused(
+		Parameter{Name: field, Type: typeName, Value: inBody.Value()},
+		"the value must be the same as in the URL", section,
+	)
 }
 
 // refused returns the error for a parameter that breaks rule. It wraps

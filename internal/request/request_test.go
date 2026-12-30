@@ -202,6 +202,24 @@ func TestRead_NamesTheParameter(t *testing.T) {
 	}
 }
 
+func TestMatch_IgnoresCase(t *testing.T) {
+	t.Parallel()
+
+	const field = "id"
+
+	err := request.Match(
+		field, idType, section, newId(t, "loc1"), newId(t, locationId),
+	)
+	if err != nil {
+		t.Error(err)
+	}
+
+	err = request.Match(
+		field, idType, section, newId(t, locationId), newId(t, "LOC2"),
+	)
+	checkFaults(t, err, types.ErrInvalidValue, field)
+}
+
 // FuzzURL checks that every identifier that URL accepts comes back unchanged
 // from its own segment.
 func FuzzURL(f *testing.F) {
