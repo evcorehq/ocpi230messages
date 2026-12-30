@@ -19,8 +19,8 @@ with the section names of Conventional Changelog. The project follows
 ### Bug Fixes
 
 - `scripts/release.sh` also stops for an untracked file, and removes the local
-  tag when every push address of origin refuses it, so the release can run
-  again.
+  tag when a hook or a rule declines it at every push address of origin, so the
+  release can run again.
 - `make api-diff` no longer compares the module with itself when the base has no
   `go.mod`.
 - CI finds a `BREAKING CHANGE:` footer also in a long list of commits.
