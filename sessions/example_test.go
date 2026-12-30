@@ -5,7 +5,6 @@ package sessions_test
 import (
 	"fmt"
 	"net/http"
-	"net/url"
 
 	"github.com/evcorehq/ocpi230http"
 	"github.com/evcorehq/ocpi230messages/sessions"
@@ -37,21 +36,60 @@ func ExampleNewGetList() {
 	// GET https://www.server.com/ocpi/2.3.0/sessions?date_from=2019-01-28T12%3A00%3A00Z <nil>
 }
 
-// A CPO reads a request. The path is the part of the URL after its own endpoint
-// URL, and is empty here.
-func ExampleParseSender() {
-	query := url.Values{"date_from": {"2019-01-28T12:00:00Z"}}
+// An eMSP sends the preferences of the driver for a Session.
+func ExampleNewPutChargingPreferences() {
+	sessionId, _ := types.NewCiString36("1234")
+	endpoint, _ := types.NewURL("https://www.server.com/ocpi/2.3.0/sessions")
 
-	request, err := sessions.ParseSender(http.MethodGet, "", query)
+	preferences, _ := types.NewChargingPreferences(
+		types.ChargingPreferencesFields{
+			ProfileType: types.ProfileTypeGreen, DepartureTime: nil,
+			EnergyNeed: nil, DischargeAllowed: nil,
+		},
+	)
+
+	request, err := sessions.NewPutChargingPreferences(
+		sessions.PutChargingPreferencesFields{
+			SessionId: sessionId, ChargingPreferences: preferences,
+		},
+	)
 	if err != nil {
 		fmt.Println(err)
 
 		return
 	}
 
-	if list, isList := request.(sessions.GetList); isList {
-		fmt.Println("Sessions since", list.Page().DateFrom())
+	address, err := request.URL(endpoint)
+	fmt.Println(request.Method(), address, err)
+	fmt.Println(string(request.Body()))
+	// Output:
+	// PUT https://www.server.com/ocpi/2.3.0/sessions/1234/charging_preferences <nil>
+	// {"profile_type":"GREEN"}
+}
+
+// A CPO reads a request. The path is the part of the URL after its own endpoint
+// URL.
+func ExampleParseSender() {
+	request, err := sessions.ParseSender(
+		http.MethodPut, "/1234/charging_preferences", nil,
+		[]byte(`{"profile_type":"FAST"}`),
+	)
+	if err != nil {
+		fmt.Println(err)
+
+		return
+	}
+
+	switch request := request.(type) {
+	case sessions.GetList:
+		fmt.Println("the list", request.Page())
+	case sessions.PutChargingPreferences:
+		fmt.Println(
+			request.SessionId(), request.Preferences().ProfileType(),
+		)
+	default:
+		fmt.Println(request.Method())
 	}
 	// Output:
-	// Sessions since 2019-01-28T12:00:00Z
+	// 1234 FAST
 }
