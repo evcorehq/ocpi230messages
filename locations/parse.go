@@ -9,6 +9,7 @@ import (
 	"github.com/evcorehq/ocpi230http"
 	"github.com/evcorehq/ocpi230messages"
 	"github.com/evcorehq/ocpi230messages/internal/request"
+	types "github.com/evcorehq/ocpi230types"
 )
 
 // ParseSender reads a request to the Sender Interface: a [GetList] or a
@@ -142,15 +143,19 @@ func readPatchRequest(
 ) (Request, error) {
 	switch objectSegments {
 	case locationSegments:
-		found, err := readPatch(segments, body, matchLocationPatch)
+		found, err := readPatch[types.Location](
+			segments, body, matchLocationPatch,
+		)
 
 		return resultOf(PatchLocation{patch: found}, err)
 	case evseSegments:
-		found, err := readPatch(segments, body, matchEVSEPatch)
+		found, err := readPatch[types.EVSE](segments, body, matchEVSEPatch)
 
 		return resultOf(PatchEVSE{patch: found}, err)
 	default:
-		found, err := readPatch(segments, body, matchConnectorPatch)
+		found, err := readPatch[types.Connector](
+			segments, body, matchConnectorPatch,
+		)
 
 		return resultOf(PatchConnector{patch: found}, err)
 	}

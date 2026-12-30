@@ -54,10 +54,8 @@ func (p PatchConnector) ConnectorId() types.CiString36 {
 }
 
 // matchConnectorPatch checks the id.
-func matchConnectorPatch(
-	named target, changes ocpi230messages.Patch[types.Connector],
-) error {
+func matchConnectorPatch(named target, body bodyFields) error {
 	return matchField(request.Field{
-		Name: idName, Type: ciString36Type, Value: changes.Field(idName),
+		Name: idName, Type: ciString36Type, Value: body.Field(idName),
 	}, *named.path.connectorId, types.NewCiString36)
 }

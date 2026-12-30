@@ -229,6 +229,34 @@ func TestParseReceiver_ComparesTheOtherIdentifiersOfAPatch(t *testing.T) {
 	}
 }
 
+func TestParseReceiver_ComparesAPatchWithAWrongDate(t *testing.T) {
+	t.Parallel()
+
+	for body, want := range map[string][]string{
+		`{"id":"LOC2"}`:                     {lastUpdatedName, idName},
+		`{"id":"LOC2","last_updated":1}`:    {lastUpdatedName, idName},
+		`{"id":null,"last_updated":1}`:      {lastUpdatedName},
+		`{"id":"LOC1","last_updated":null}`: {lastUpdatedName},
+		`["id"]`:                            {""},
+	} {
+		got, err := locations.ParseReceiver(
+			http.MethodPatch, locationPath, []byte(body),
+		)
+		if got != nil {
+			t.Errorf("%s: got %v", body, got)
+		}
+
+		if !slices.EqualFunc(
+			types.ValidationErrors(err), want,
+			func(fault *types.ValidationError, field string) bool {
+				return fault.Field == field
+			},
+		) {
+			t.Errorf("%s: got %v, want faults of %q", body, err, want)
+		}
+	}
+}
+
 func TestParseReceiver_PatchNeedsLastUpdated(t *testing.T) {
 	t.Parallel()
 
