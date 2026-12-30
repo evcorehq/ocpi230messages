@@ -226,6 +226,6 @@ the same commands. Run `make check` before pushing.
   [plan](plans/messages-library.md) lists them.
 - Fuzz targets: `FuzzParseReceiver`, `FuzzParseSender`, `FuzzRead` and
   `FuzzURL`. Each parser of a path, of a query or of a body owes one.
-- Named hot paths: none yet. The [plan](plans/messages-library.md#speed) names
-  two.
+- Named hot paths: `BenchmarkParseReceiver`. The
+  [plan](plans/messages-library.md#speed) names one more.
 - Database: none, so no `testdb` and no obligations registry.

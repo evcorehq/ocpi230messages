@@ -15,6 +15,8 @@ with the section names of Conventional Changelog. The project follows
 - `locations`: the GET of the Receiver Interface, and `ParseReceiver`, which
   reads it.
 - `locations`: the PUT of a Location, an EVSE and a Connector.
+- `locations.ParseReceiver` reads the PUT requests too. A body that does not
+  match its URL is an error.
 - `ErrUnknownRequest` and `ErrMethodNotAllowed`, for a path or a method that an
   interface does not define.
 

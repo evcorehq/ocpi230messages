@@ -2,6 +2,7 @@ package locations
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"slices"
 
@@ -208,4 +209,68 @@ func valueOf(id *types.CiString36) types.CiString36 {
 	}
 
 	return *id
+}
+
+// matchLocation returns an error for each parameter that is not the same in
+// the Location.
+func matchLocation(
+	party owner, path objectPath, location types.Location,
+) error {
+	return errors.Join(
+		request.Match(
+			countryCodeName, ciString2Type, putSection,
+			party.countryCode, location.CountryCode(),
+		),
+		request.Match(
+			partyIdName, ciString3Type, putSection,
+			party.partyId, location.PartyId(),
+		),
+		request.Match(
+			idName, ciString36Type, putSection, path.locationId, location.Id(),
+		),
+	)
+}
+
+// matchEVSE returns an error if evse_uid is not the uid of the EVSE.
+func matchEVSE(_ owner, path objectPath, evse types.EVSE) error {
+	return request.Match(
+		uidName, ciString36Type, putSection, *path.evseUid, evse.Uid(),
+	)
+}
+
+// matchConnector returns an error if connector_id is not the id of the
+// Connector.
+func matchConnector(
+	_ owner, path objectPath, connector types.Connector,
+) error {
+	return request.Match(
+		idName, ciString36Type, putSection, *path.connectorId, connector.Id(),
+	)
+}
+
+// readPut creates a put from a request that was received. The match function
+// compares the URL with the object.
+func readPut[T ocpi230http.Object](
+	segments []string,
+	body json.RawMessage,
+	match func(party owner, path objectPath, object T) error,
+) (put[T], error) {
+	party, ownerErr := readOwner(putSection, segments)
+	path, pathErr := readObjectPath(putSection, segments[ownerSegments:])
+	object, bodyErr := ocpi230http.Decode[T](body)
+
+	// Without an object there is nothing to compare.
+	var matchErr error
+	if bodyErr == nil {
+		matchErr = match(party, path, object.Value)
+	}
+
+	err := errors.Join(ownerErr, pathErr, bodyErr, matchErr)
+	if err != nil {
+		return put[T]{}, err
+	}
+
+	return put[T]{
+		owner: party, path: path, object: object, body: slices.Clone(body),
+	}, nil
 }

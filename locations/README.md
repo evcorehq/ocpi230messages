@@ -7,8 +7,7 @@ import "github.com/evcorehq/ocpi230messages/locations"
 Package locations has the requests of the Locations module of OCPI 2.3.0 Edition
 2: their method, URL, parameters and body.
 
-The package is in development. It builds the GET and PUT requests, and reads the
-GET requests. Reading PUT, and PATCH, come next.
+The package is in development. PATCH comes next.
 
 The package reference also explains:
 
@@ -100,7 +99,7 @@ GET https://www.server.com/ocpi/2.3.0/locations/LOC1 <nil>
 | [`PutLocation`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#PutLocation) | PutLocation is the request of a CPO to store a new Location or to replace one, on the Receiver Interface. |
 | [`NewPutLocation`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#NewPutLocation) | NewPutLocation creates a PutLocation. |
 | [`Request`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#Request) | Request is a request of the Locations module. |
-| [`ParseReceiver`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#ParseReceiver) | ParseReceiver reads a request to the Receiver Interface: a GetClientOwnedObject. |
+| [`ParseReceiver`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#ParseReceiver) | ParseReceiver reads a request to the Receiver Interface: a GetClientOwnedObject, a PutLocation, a PutEVSE or a PutConnector. |
 | [`ParseSender`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#ParseSender) | ParseSender reads a request to the Sender Interface: a GetList or a GetObject. |
 
 The full reference is on [pkg.go.dev](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations).

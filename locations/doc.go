@@ -1,8 +1,7 @@
 // Package locations has the requests of the Locations module of OCPI 2.3.0
 // Edition 2: their method, URL, parameters and body.
 //
-// The package is in development. It builds the GET and PUT requests, and reads
-// the GET requests. Reading PUT, and PATCH, come next.
+// The package is in development. PATCH comes next.
 //
 // # Sending
 //
@@ -26,7 +25,7 @@
 // # Errors
 //
 // A path or a method that the interface does not define gives
-// ocpi230messages.ErrUnknownRequest or ocpi230messages.ErrMethodNotAllowed.
-// Every other fault is a *types.ValidationError, and all faults come back at
-// once.
+// ocpi230messages.ErrUnknownRequest or ocpi230messages.ErrMethodNotAllowed. A
+// body that is not valid JSON gives ocpi230http.ErrInvalidJSON. Every other
+// fault is a *types.ValidationError, and all faults come back at once.
 package locations

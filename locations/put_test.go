@@ -3,15 +3,24 @@
 package locations_test
 
 import (
+	"encoding/json"
 	"net/http"
+	"reflect"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/evcorehq/ocpi230http"
+	"github.com/evcorehq/ocpi230messages"
 	"github.com/evcorehq/ocpi230messages/locations"
 	types "github.com/evcorehq/ocpi230types"
 )
 
 const (
+	once = 1
+
+	idName = "id"
+
 	connectorJSON = `{"id":"1","standard":"IEC_62196_T2","format":"SOCKET",` +
 		`"power_type":"AC_3_PHASE","max_voltage":230,"max_amperage":32,` +
 		`"last_updated":"2019-06-24T12:39:09Z"}`
@@ -104,6 +113,175 @@ func TestPut_ZeroValueHasNoIdentifiers(t *testing.T) {
 	} {
 		if id != (types.CiString36{}) {
 			t.Errorf("got %s", id)
+		}
+	}
+}
+
+// receive returns the PUT request that ParseReceiver reads, which must be a T.
+//
+//nolint:ireturn // T is a concrete type of locations.
+func receive[T locations.Request](t *testing.T, path, body string) T {
+	t.Helper()
+
+	got, err := locations.ParseReceiver(http.MethodPut, path, []byte(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	checkRequest(t, got, http.MethodPut, path, body)
+
+	put, ok := got.(T)
+	if !ok {
+		t.Fatalf("got a %T", got)
+	}
+
+	return put
+}
+
+func TestParseReceiver_ReadsEachPut(t *testing.T) {
+	t.Parallel()
+
+	location := receive[locations.PutLocation](t, locationPath, locationJSON)
+	evse := receive[locations.PutEVSE](t, evsePath, evseJSON)
+	connector := receive[locations.PutConnector](
+		t, connectorPath, connectorJSON,
+	)
+
+	got := []string{
+		location.CountryCode().Value(), location.PartyId().Value(),
+		location.LocationId().Value(), location.Location().Id().Value(),
+		evse.EvseUid().Value(), evse.EVSE().Uid().Value(),
+		connector.EvseUid().Value(), connector.ConnectorId().Value(),
+		connector.Connector().Id().Value(),
+	}
+	want := []string{
+		"BE", "BEC", locationId, locationId, evseId, evseId, evseId, "1", "1",
+	}
+
+	if !slices.Equal(got, want) {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
+func TestParseReceiver_ReturnsUnknownFields(t *testing.T) {
+	t.Parallel()
+
+	const field = "vendor"
+
+	body := `{"` + field + `":1,` + strings.TrimPrefix(evseJSON, "{")
+	got := receive[locations.PutEVSE](t, evsePath, body).Unknown()
+
+	if !slices.EqualFunc(got, []string{field}, func(
+		each ocpi230http.UnknownField, path string,
+	) bool {
+		return each.Path == path
+	}) {
+		t.Errorf("got %v", got)
+	}
+}
+
+func TestParseReceiver_BodyMustMatchTheURL(t *testing.T) {
+	t.Parallel()
+
+	for path, test := range map[string]struct {
+		body   string
+		fields []string
+	}{
+		"/be/bec/loc1": {locationJSON, nil},
+		"/NL/TNM/LOC2": {
+			locationJSON, []string{countryCodeName, partyIdName, idName},
+		},
+		"/BE/BEC/LOC1/1":   {evseJSON, []string{"uid"}},
+		"/BE/BEC/LOC1/1/2": {connectorJSON, []string{idName}},
+	} {
+		got, err := locations.ParseReceiver(
+			http.MethodPut, path, []byte(test.body),
+		)
+		if (got == nil) != (err != nil) {
+			t.Errorf("%s: got %v, %v", path, got, err)
+		}
+
+		checkFaults(t, err, types.ErrInvalidValue, test.fields...)
+	}
+}
+
+func TestParseReceiver_ReportsTheURLAndTheBody(t *testing.T) {
+	t.Parallel()
+
+	got, err := locations.ParseReceiver(
+		http.MethodPut, "/BE//LOC1",
+		[]byte(strings.Replace(locationJSON, `"id":"LOC1",`, "", once)),
+	)
+	checkRefused(t, got, err, types.ErrEmptyValue)
+	checkFaults(t, err, types.ErrEmptyValue, partyIdName, idName)
+
+	got, err = locations.ParseReceiver(http.MethodPut, evsePath, nil)
+	checkRefused(t, got, err, ocpi230http.ErrInvalidJSON)
+}
+
+func TestParseReceiver_ComparesTheOtherIdentifiers(t *testing.T) {
+	t.Parallel()
+
+	got, err := locations.ParseReceiver(
+		http.MethodPut, "/BE//LOC2", []byte(locationJSON),
+	)
+	checkRefused(t, got, err, types.ErrInvalidValue)
+
+	if !slices.EqualFunc(
+		types.ValidationErrors(err), []string{partyIdName, idName},
+		func(fault *types.ValidationError, field string) bool {
+			return fault.Field == field
+		},
+	) {
+		t.Errorf("got %v, want the faults of the URL and the body", err)
+	}
+}
+
+// FuzzParseReceiver checks that a request that ParseReceiver accepts gives the
+// same request after it is sent again.
+func FuzzParseReceiver(f *testing.F) {
+	f.Add(http.MethodPut, locationPath, []byte(locationJSON))
+	f.Add(http.MethodPut, evsePath, []byte(evseJSON))
+	f.Add(http.MethodPut, connectorPath, []byte(connectorJSON))
+	f.Add(http.MethodGet, "/BE/BEC/A%2FB", []byte(nil))
+	f.Add(http.MethodGet, "/BE/BEC/..", []byte(nil))
+
+	f.Fuzz(func(t *testing.T, method, path string, body []byte) {
+		got, err := locations.ParseReceiver(method, path, body)
+		if err != nil {
+			checkRefused(
+				t, got, err, ocpi230messages.ErrUnknownRequest,
+				ocpi230messages.ErrMethodNotAllowed, types.ErrEmptyValue,
+				types.ErrInvalidValue, ocpi230http.ErrInvalidJSON,
+			)
+
+			return
+		}
+
+		text, err := got.URL(must[types.URL](t)(types.NewURL(endpoint)))
+		if err != nil {
+			checkDotSegments(t, err)
+
+			return
+		}
+
+		again, err := locations.ParseReceiver(
+			method, strings.TrimPrefix(text, endpoint), got.Body(),
+		)
+		if err != nil || !reflect.DeepEqual(again, got) {
+			t.Errorf("got %v, %v, want %v", again, err, got)
+		}
+	})
+}
+
+// BenchmarkParseReceiver reads the PUT of an EVSE.
+func BenchmarkParseReceiver(b *testing.B) {
+	body := json.RawMessage(evseJSON)
+
+	for b.Loop() {
+		_, err := locations.ParseReceiver(http.MethodPut, evsePath, body)
+		if err != nil {
+			b.Fatal(err)
 		}
 	}
 }

@@ -87,3 +87,27 @@ func ExampleNewPutConnector() {
 	// Output:
 	// PUT https://www.server.com/ocpi/2.3.0/locations/BE/BEC/LOC1/3256/1 <nil>
 }
+
+// An eMSP reads a request. The path is the part of the URL after its own
+// endpoint URL.
+func ExampleParseReceiver() {
+	request, err := locations.ParseReceiver(
+		http.MethodGet, "/BE/BEC/LOC1/3256", nil,
+	)
+	if err != nil {
+		fmt.Println(err)
+
+		return
+	}
+
+	switch request := request.(type) {
+	case locations.GetClientOwnedObject:
+		fmt.Println("GET", request.LocationId(), request.EvseUid())
+	case locations.PutEVSE:
+		fmt.Println("PUT", request.LocationId(), request.EVSE().Status())
+	default:
+		fmt.Println(request.Method())
+	}
+	// Output:
+	// GET LOC1 3256
+}
