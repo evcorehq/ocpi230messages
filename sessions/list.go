@@ -2,6 +2,7 @@ package sessions
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/url"
 
@@ -43,14 +44,15 @@ func (g GetList) Page() ocpi230http.PageRequest { return g.page }
 
 // URL returns the URL of the request. See [Request].
 func (g GetList) URL(endpoint types.URL) (string, error) {
-	if g.page.DateFrom() == nil {
-		return "", missingDateFrom()
-	}
-
 	query := url.Values{}
 	g.page.Write(query)
 
-	return request.URL(endpoint, nil, query)
+	text, err := request.URL(endpoint, nil, query)
+	if g.page.DateFrom() == nil {
+		return "", errors.Join(missingDateFrom(), err)
+	}
+
+	return text, err
 }
 
 // Body returns nil: a GET request has no body.
