@@ -15,8 +15,17 @@ with the section names of Conventional Changelog. The project follows
 ### Documentation
 
 - The plan of the library, in `docs/plans/messages-library.md`.
-- Unchanged copies of the spec chapters and examples that the tests read, in
+- Unchanged copies of the spec chapters and examples, for the tests, in
   `testdata/spec`.
+
+### Bug Fixes
+
+- `scripts/release.sh` also stops for an untracked file, and removes the local
+  tag when origin refuses it, so the release can run again.
+- `make api-diff` no longer compares the module with itself when the base has no
+  `go.mod`.
+- CI finds a `BREAKING CHANGE:` footer also in a long list of commits.
+- An annotation of CI names the right file when its name has a comma.
 
 ### Build System
 
