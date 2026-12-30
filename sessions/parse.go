@@ -1,6 +1,7 @@
 package sessions
 
 import (
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/url"
@@ -10,14 +11,18 @@ import (
 	"github.com/evcorehq/ocpi230messages/internal/request"
 )
 
-// The path of a list has no segments.
-const noSegments = 0
+const (
+	// The path of a list has no segments.
+	noSegments = 0
+	// A parameter without values is missing.
+	noValues = 0
+)
 
 // ParseSender reads a request to the Sender Interface: a [GetList].
 //
 // The path is the escaped part of the URL after the endpoint URL, as in
 // url.URL.EscapedPath, with or without a "/" in front. The query is that of the
-// URL.
+// URL. A GET request has no body, so its body is ignored.
 //
 // It returns an error that wraps:
 //   - [ocpi230messages.ErrUnknownRequest] if the path is not empty.
@@ -29,7 +34,9 @@ const noSegments = 0
 // Spec: OCPI 2.3.0 Edition 2, Sessions, Sender Interface.
 //
 //nolint:ireturn // The path and the method decide the type.
-func ParseSender(method, path string, query url.Values) (Request, error) {
+func ParseSender(
+	method, path string, query url.Values, _ json.RawMessage,
+) (Request, error) {
 	if len(request.Segments(path)) != noSegments {
 		return nil, ocpi230messages.ErrUnknownRequest
 	}
@@ -46,7 +53,7 @@ func readGetList(method string, query url.Values) (Request, error) {
 	}
 
 	page, err := ocpi230http.ParsePageRequest(query)
-	if !query.Has(dateFromName) {
+	if len(query[dateFromName]) == noValues {
 		err = errors.Join(missingDateFrom(), err)
 	}
 

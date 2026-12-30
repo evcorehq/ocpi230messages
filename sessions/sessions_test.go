@@ -77,7 +77,7 @@ func TestGetList_KeepsThePage(t *testing.T) {
 	}
 
 	for _, path := range []string{"", slash} {
-		got, err := sessions.ParseSender(http.MethodGet, path, query)
+		got, err := sessions.ParseSender(http.MethodGet, path, query, nil)
 		if err != nil || !reflect.DeepEqual(got, sent) {
 			t.Errorf("%q: got %v, %v, want %v", path, got, err, sent)
 		}
@@ -95,13 +95,21 @@ func TestGetList_NeedsDateFrom(t *testing.T) {
 	_, err = sessions.GetList{}.URL(must[types.URL](t)(types.NewURL(endpoint)))
 	checkFaults(t, err, types.ErrEmptyValue, dateFromName)
 
+	_, err = sessions.GetList{}.URL(types.URL{})
+	checkFaults(t, err, types.ErrEmptyValue, dateFromName, "endpoint")
+
+	_, err = sessions.ParseSender(
+		http.MethodGet, "", url.Values{dateFromName: {}}, nil,
+	)
+	checkFaults(t, err, types.ErrEmptyValue, dateFromName)
+
 	for text, fields := range map[string][]string{
 		"":                  {dateFromName},
 		"date_from=&limit=": {dateFromName, limitName},
 	} {
 		query := must[url.Values](t)(url.ParseQuery(text))
 
-		got, err := sessions.ParseSender(http.MethodGet, "", query)
+		got, err := sessions.ParseSender(http.MethodGet, "", query, nil)
 		if got != nil {
 			t.Errorf("%q: got %v, want nil", text, got)
 		}
@@ -122,7 +130,7 @@ func TestParseSender_RefusesOtherRequests(t *testing.T) {
 		{http.MethodGet, "/1234", ocpi230messages.ErrUnknownRequest},
 		{http.MethodPut, "/1234/other", ocpi230messages.ErrUnknownRequest},
 	} {
-		got, err := sessions.ParseSender(test.method, test.path, nil)
+		got, err := sessions.ParseSender(test.method, test.path, nil, nil)
 		if got != nil || !errors.Is(err, test.want) {
 			t.Errorf(
 				"%s %q: got %v, %v, want %v",
@@ -143,13 +151,26 @@ func FuzzParseSender(f *testing.F) {
 			return
 		}
 
-		got, err := sessions.ParseSender(method, path, query)
+		got, err := sessions.ParseSender(method, path, query, nil)
 		if err == nil {
 			checkRoundTrip(t, got, address)
-		} else if got != nil {
-			t.Errorf("got %v with the error %v", got, err)
+		} else {
+			checkRefused(t, got, err)
 		}
 	})
+}
+
+// checkRefused checks that there is no request, and that err is an error that
+// ParseSender lists.
+func checkRefused(t *testing.T, got sessions.Request, err error) {
+	t.Helper()
+
+	if got != nil || !slices.ContainsFunc([]error{
+		ocpi230messages.ErrUnknownRequest, ocpi230messages.ErrMethodNotAllowed,
+		types.ErrEmptyValue, types.ErrInvalidValue,
+	}, func(kind error) bool { return errors.Is(err, kind) }) {
+		t.Errorf("got %v with the error %v", got, err)
+	}
 }
 
 // checkRoundTrip builds the URL of a request that was read, and reads it again.
@@ -160,7 +181,7 @@ func checkRoundTrip(t *testing.T, want sessions.Request, address types.URL) {
 	parsed := must[*url.URL](t)(url.Parse(text))
 	path := strings.TrimPrefix(parsed.EscapedPath(), "/ocpi/2.3.0/sessions")
 
-	got, err := sessions.ParseSender(want.Method(), path, parsed.Query())
+	got, err := sessions.ParseSender(want.Method(), path, parsed.Query(), nil)
 	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Errorf("got %v, %v, want %v", got, err, want)
 	}

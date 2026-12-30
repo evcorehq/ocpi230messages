@@ -42,7 +42,7 @@ func ExampleNewGetList() {
 func ExampleParseSender() {
 	query := url.Values{"date_from": {"2019-01-28T12:00:00Z"}}
 
-	request, err := sessions.ParseSender(http.MethodGet, "", query)
+	request, err := sessions.ParseSender(http.MethodGet, "", query, nil)
 	if err != nil {
 		fmt.Println(err)
 
