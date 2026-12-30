@@ -259,12 +259,13 @@ func readPut[T ocpi230http.Object](
 	path, pathErr := readObjectPath(putSection, segments[ownerSegments:])
 	object, bodyErr := ocpi230http.Decode[T](body)
 
-	err := errors.Join(ownerErr, pathErr, bodyErr)
-	if err != nil {
-		return put[T]{}, err
+	// Without an object there is nothing to compare.
+	var matchErr error
+	if bodyErr == nil {
+		matchErr = match(party, path, object.Value)
 	}
 
-	err = match(party, path, object.Value)
+	err := errors.Join(ownerErr, pathErr, bodyErr, matchErr)
 	if err != nil {
 		return put[T]{}, err
 	}
