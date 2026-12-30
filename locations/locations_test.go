@@ -161,27 +161,34 @@ func TestGetObject_ConnectorNeedsAnEVSE(t *testing.T) {
 func TestParseSender_Refuses(t *testing.T) {
 	t.Parallel()
 
-	_, err := locations.ParseSender(http.MethodGet, "/LOC1/3256/1/2", nil)
-	checkIs(t, err, ocpi230messages.ErrUnknownRequest)
+	got, err := locations.ParseSender(http.MethodGet, "/LOC1/3256/1/2", nil)
+	checkRefused(t, got, err, ocpi230messages.ErrUnknownRequest)
 
-	_, err = locations.ParseSender(http.MethodPut, "/LOC1", nil)
-	checkIs(t, err, ocpi230messages.ErrMethodNotAllowed)
+	got, err = locations.ParseSender(http.MethodPut, "/LOC1", nil)
+	checkRefused(t, got, err, ocpi230messages.ErrMethodNotAllowed)
 
-	_, err = locations.ParseSender(http.MethodGet, "//3256/", nil)
+	got, err = locations.ParseSender(http.MethodGet, "//3256/", nil)
+	checkRefused(t, got, err, types.ErrEmptyValue)
 	checkFaults(t, err, types.ErrEmptyValue, locationIdName, connectorIdName)
 
-	_, err = locations.ParseSender(
+	got, err = locations.ParseSender(
 		http.MethodGet, "", url.Values{limitName: {"-1"}},
 	)
+	checkRefused(t, got, err, types.ErrInvalidValue)
 	checkFaults(t, err, types.ErrInvalidValue, limitName)
 }
 
-// checkIs checks that err wraps want.
-func checkIs(t *testing.T, err, want error) {
+// checkRefused checks that there is no request, and that err wraps one of
+// kinds.
+func checkRefused(
+	t *testing.T, got locations.Request, err error, kinds ...error,
+) {
 	t.Helper()
 
-	if !errors.Is(err, want) {
-		t.Errorf("got %v, want %v", err, want)
+	if got != nil || !slices.ContainsFunc(kinds, func(kind error) bool {
+		return errors.Is(err, kind)
+	}) {
+		t.Errorf("got %v, %v, want no request and one of %v", got, err, kinds)
 	}
 }
 
@@ -197,6 +204,11 @@ func FuzzParseSender(f *testing.F) {
 			limitName: {limit}, "date_from": {dateFrom},
 		})
 		if err != nil {
+			checkRefused(
+				t, got, err, ocpi230messages.ErrUnknownRequest,
+				types.ErrEmptyValue, types.ErrInvalidValue,
+			)
+
 			return
 		}
 

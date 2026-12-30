@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"reflect"
 	"regexp"
 	"strings"
 	"testing"
@@ -85,8 +86,8 @@ func checkURLs(
 	}
 }
 
-// checkSameURL checks that the request has the URL want. A date gets a "Z", and
-// the parameters are in another order, so it compares the path and the names.
+// checkSameURL checks that the request has the URL want. The parameters can be
+// in another order, and each date gets a "Z".
 func checkSameURL(t *testing.T, got locations.Request, want *url.URL) {
 	t.Helper()
 
@@ -108,7 +109,18 @@ func checkSameURL(t *testing.T, got locations.Request, want *url.URL) {
 	}
 
 	if parsed.Path != strings.TrimSuffix(want.Path, "/") ||
-		len(parsed.Query()) != len(want.Query()) {
+		!reflect.DeepEqual(parsed.Query(), withZones(want.Query())) {
 		t.Errorf("got %s, want %s", parsed, want)
 	}
+}
+
+// withZones returns query with a "Z" after each date.
+func withZones(query url.Values) url.Values {
+	for _, name := range []string{"date_from", "date_to"} {
+		if query.Has(name) {
+			query.Set(name, query.Get(name)+"Z")
+		}
+	}
+
+	return query
 }
