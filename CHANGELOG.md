@@ -17,11 +17,14 @@ with the section names of Conventional Changelog. The project follows
 - The plan of the library, in `docs/plans/messages-library.md`.
 - Unchanged copies of the spec chapters and examples, for the tests, in
   `testdata/spec`.
+- `CONTRIBUTING.md` says when the module path needs the major version, such as
+  `/v2`.
 
 ### Bug Fixes
 
 - `scripts/release.sh` also stops for an untracked file, and removes the local
-  tag when origin refuses it, so the release can run again.
+  tag when a hook or a rule declines it at every push address of origin, so the
+  release can run again.
 - `make api-diff` no longer compares the module with itself when the base has no
   `go.mod`.
 - CI finds a `BREAKING CHANGE:` footer also in a long list of commits.

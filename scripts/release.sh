@@ -111,41 +111,31 @@ echo "creating signed tag '${tag}'..." >&2
 git tag -s "${tag}" -m "${tag_message}"
 
 echo "pushing tag '${tag}'..." >&2
-if ! git push origin "refs/tags/${tag}"; then
-  # Without the tag on origin nothing is released, so remove the local tag: it
-  # would stop the next run. Ask the addresses that the push went to; they can
-  # differ from the one that fetch uses. ls-remote exits 2 when an address does
-  # not have the tag.
-  push_urls="$(git remote get-url --push --all origin)"
-  on_origin=no
-  while IFS= read -r url; do
-    found=0
-    git ls-remote --exit-code "${url}" "refs/tags/${tag}" >/dev/null || found=$?
-    if [[ "${found}" -eq 0 ]]; then
-      on_origin=yes
-      break
-    elif [[ "${found}" -ne 2 ]]; then
-      on_origin=unknown
-    fi
-  done <<<"${push_urls}"
-
-  case "${on_origin}" in
-    no)
-      git tag -d "${tag}" >/dev/null
-      echo "origin does not have the tag '${tag}'; removed the local tag" >&2
-      echo "fix the push, then run this script again" >&2
-      ;;
-    yes)
-      echo "the push failed, but origin has the tag '${tag}'; kept the local tag" >&2
-      echo "check the Release workflow: the tag starts it" >&2
-      ;;
-    *)
-      echo "cannot check whether origin has the tag '${tag}'" >&2
-      echo "if it does not, run: git tag -d ${tag}" >&2
-      ;;
-  esac
+if ! report="$(git push --porcelain origin "refs/tags/${tag}")"; then
+  echo "${report}" >&2
+  # The report has one line for each push address that answered. Remove the
+  # local tag only when a hook or a rule declined it at every address: it would
+  # stop the next run. After any other answer, or none, origin may have the tag.
+  ref=$'\t'"refs/tags/${tag}:refs/tags/${tag}"$'\t'
+  addresses="$(git remote get-url --push --all origin | wc -l)"
+  declined="$(awk -F '\t' -v ref="refs/tags/${tag}:refs/tags/${tag}" '
+    $1 == "!" && $2 == ref && $3 ~ /^\[remote rejected\] \(.*declined/ { count++ }
+    END { print count + 0 }
+  ' <<<"${report}")"
+  if ((declined == addresses)); then
+    git tag -d "${tag}" >/dev/null
+    echo "origin does not have the tag '${tag}'; removed the local tag" >&2
+    echo "fix the push, then run this script again" >&2
+  elif [[ "${report}" == *"*${ref}"* || "${report}" == *"=${ref}"* ]]; then
+    echo "the push failed, but origin has the tag '${tag}'; kept the local tag" >&2
+    echo "check the Release workflow: the tag starts it" >&2
+  else
+    echo "cannot check whether origin has the tag '${tag}'" >&2
+    echo "if it does not, run: git tag -d ${tag}" >&2
+  fi
   exit 1
 fi
+echo "${report}" >&2
 
 # The tag push starts the Release workflow, which also creates the release.
 # Whichever runs first creates it; the other leaves it as it is.
