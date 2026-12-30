@@ -139,7 +139,9 @@ func NewPutEVSE(fields PutEVSEFields) (PutEVSE, error) {
 }
 
 // EvseUid returns the parameter evse_uid.
-func (p PutEVSE) EvseUid() types.CiString36 { return *p.path.evseUid }
+func (p PutEVSE) EvseUid() types.CiString36 {
+	return valueOf(p.path.evseUid)
+}
 
 // EVSE returns the EVSE in the body.
 func (p PutEVSE) EVSE() types.EVSE { return p.object.Value }
@@ -187,15 +189,27 @@ func NewPutConnector(fields PutConnectorFields) (PutConnector, error) {
 }
 
 // EvseUid returns the parameter evse_uid.
-func (p PutConnector) EvseUid() types.CiString36 { return *p.path.evseUid }
+func (p PutConnector) EvseUid() types.CiString36 {
+	return valueOf(p.path.evseUid)
+}
 
 // ConnectorId returns the parameter connector_id.
 func (p PutConnector) ConnectorId() types.CiString36 {
-	return *p.path.connectorId
+	return valueOf(p.path.connectorId)
 }
 
 // Connector returns the Connector in the body.
 func (p PutConnector) Connector() types.Connector { return p.object.Value }
+
+// valueOf returns the identifier id, or an empty one if id is nil, as in the
+// zero value of a request.
+func valueOf(id *types.CiString36) types.CiString36 {
+	if id == nil {
+		return types.CiString36{}
+	}
+
+	return *id
+}
 
 // matchLocation returns an error for each parameter that is not the same in
 // the Location.

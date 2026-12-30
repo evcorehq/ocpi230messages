@@ -5,11 +5,13 @@ package locations_test
 import (
 	"encoding/json"
 	"net/http"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/evcorehq/ocpi230http"
+	"github.com/evcorehq/ocpi230messages"
 	"github.com/evcorehq/ocpi230messages/locations"
 	types "github.com/evcorehq/ocpi230types"
 )
@@ -98,6 +100,23 @@ func TestPut_NeedsEachParameter(t *testing.T) {
 	)
 }
 
+func TestPut_ZeroValueHasNoIdentifiers(t *testing.T) {
+	t.Parallel()
+
+	var (
+		evse      locations.PutEVSE
+		connector locations.PutConnector
+	)
+
+	for _, id := range []types.CiString36{
+		evse.EvseUid(), connector.EvseUid(), connector.ConnectorId(),
+	} {
+		if id != (types.CiString36{}) {
+			t.Errorf("got %s", id)
+		}
+	}
+}
+
 // receive returns the PUT request that ParseReceiver reads, which must be a T.
 //
 //nolint:ireturn // T is a concrete type of locations.
@@ -175,9 +194,13 @@ func TestParseReceiver_BodyMustMatchTheURL(t *testing.T) {
 		"/BE/BEC/LOC1/1":   {evseJSON, []string{"uid"}},
 		"/BE/BEC/LOC1/1/2": {connectorJSON, []string{idName}},
 	} {
-		_, err := locations.ParseReceiver(
+		got, err := locations.ParseReceiver(
 			http.MethodPut, path, []byte(test.body),
 		)
+		if (got == nil) != (err != nil) {
+			t.Errorf("%s: got %v, %v", path, got, err)
+		}
+
 		checkFaults(t, err, types.ErrInvalidValue, test.fields...)
 	}
 }
@@ -185,14 +208,15 @@ func TestParseReceiver_BodyMustMatchTheURL(t *testing.T) {
 func TestParseReceiver_ReportsTheURLAndTheBody(t *testing.T) {
 	t.Parallel()
 
-	_, err := locations.ParseReceiver(
+	got, err := locations.ParseReceiver(
 		http.MethodPut, "/BE//LOC1",
 		[]byte(strings.Replace(locationJSON, `"id":"LOC1",`, "", once)),
 	)
+	checkRefused(t, got, err, types.ErrEmptyValue)
 	checkFaults(t, err, types.ErrEmptyValue, partyIdName, idName)
 
-	_, err = locations.ParseReceiver(http.MethodPut, evsePath, nil)
-	checkIs(t, err, ocpi230http.ErrInvalidJSON)
+	got, err = locations.ParseReceiver(http.MethodPut, evsePath, nil)
+	checkRefused(t, got, err, ocpi230http.ErrInvalidJSON)
 }
 
 // FuzzParseReceiver checks that a request that ParseReceiver accepts gives the
@@ -207,6 +231,12 @@ func FuzzParseReceiver(f *testing.F) {
 	f.Fuzz(func(t *testing.T, method, path string, body []byte) {
 		got, err := locations.ParseReceiver(method, path, body)
 		if err != nil {
+			checkRefused(
+				t, got, err, ocpi230messages.ErrUnknownRequest,
+				ocpi230messages.ErrMethodNotAllowed, types.ErrEmptyValue,
+				types.ErrInvalidValue, ocpi230http.ErrInvalidJSON,
+			)
+
 			return
 		}
 
@@ -218,7 +248,7 @@ func FuzzParseReceiver(f *testing.F) {
 		again, err := locations.ParseReceiver(
 			method, strings.TrimPrefix(text, endpoint), got.Body(),
 		)
-		if err != nil || again.Method() != got.Method() {
+		if err != nil || !reflect.DeepEqual(again, got) {
 			t.Errorf("got %v, %v, want %v", again, err, got)
 		}
 	})
