@@ -242,7 +242,9 @@ func FuzzParseReceiver(f *testing.F) {
 
 		text, err := got.URL(must[types.URL](t)(types.NewURL(endpoint)))
 		if err != nil {
-			return // An identifier is "." or "..".
+			checkDotSegments(t, err)
+
+			return
 		}
 
 		again, err := locations.ParseReceiver(
