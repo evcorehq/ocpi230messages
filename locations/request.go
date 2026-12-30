@@ -16,7 +16,8 @@ type Request interface {
 	//
 	// It returns a [*types.ValidationError] if the endpoint was never set, or
 	// if an identifier is "." or "..": HTTP software removes such a segment,
-	// so the request would reach another object.
+	// so the request would reach another object. A page parameter that the
+	// endpoint has too is also an error.
 	URL(endpoint types.URL) (string, error)
 	// Body returns the JSON of the body, or nil if the request has none. For a
 	// request that was received, it is the JSON as received.

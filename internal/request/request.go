@@ -4,7 +4,9 @@ package request
 
 import (
 	"errors"
+	"maps"
 	"net/url"
+	"slices"
 	"strings"
 
 	types "github.com/evcorehq/ocpi230types"
@@ -64,24 +66,27 @@ func Require(section string, parameters ...Parameter) error {
 //   - a segment "." or ".." wraps [types.ErrInvalidValue]. HTTP software
 //     removes such a segment, also when it is escaped, so the request would
 //     reach another object.
+//   - a parameter of the query that the endpoint URL has too wraps
+//     [types.ErrInvalidValue]. The receiver could use the wrong value.
 func URL(
 	endpoint types.URL,
 	segments []Parameter,
 	query url.Values,
 ) (string, error) {
+	base, _, _ := strings.Cut(endpoint.Value(), fragmentMark)
+	base, endpointQuery, _ := strings.Cut(base, queryMark)
+
 	err := errors.Join(
 		Require(urlSection, Parameter{
 			Name: "endpoint", Type: urlType, Value: endpoint.Value(),
 		}),
 		Require(urlSection, segments...),
 		refuseDots(segments),
+		refuseRepeats(endpointQuery, query),
 	)
 	if err != nil {
 		return "", err
 	}
-
-	base, _, _ := strings.Cut(endpoint.Value(), fragmentMark)
-	base, endpointQuery, _ := strings.Cut(base, queryMark)
 
 	var text strings.Builder
 
@@ -116,6 +121,29 @@ func refuseDots(segments []Parameter) error {
 		if each.Value == "." || each.Value == ".." {
 			errs = append(errs, refused(
 				each, "a URL cannot have this value as a segment", urlSection,
+			))
+		}
+	}
+
+	return errors.Join(errs...)
+}
+
+// refuseRepeats returns an error for each parameter of query that endpointQuery
+// has too, in the order of their names.
+func refuseRepeats(endpointQuery string, query url.Values) error {
+	// A part that is not valid is left out, and the URL keeps it as it is.
+	existing, _ := url.ParseQuery(endpointQuery)
+
+	var errs []error
+
+	for _, name := range slices.Sorted(maps.Keys(query)) {
+		if existing.Has(name) {
+			errs = append(errs, refused(
+				Parameter{
+					Name: name, Type: "query parameter",
+					Value: existing.Get(name),
+				},
+				"the endpoint URL already has this parameter", urlSection,
 			))
 		}
 	}

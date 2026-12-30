@@ -14,6 +14,9 @@ import (
 )
 
 const (
+	limitName  = "limit"
+	offsetName = "offset"
+
 	endpointPath = "/ocpi/cpo/2.3.0/locations"
 	endpoint     = "https://www.server.com" + endpointPath
 	locationName = "location_id"
@@ -77,7 +80,7 @@ func checkFaults(t *testing.T, err, sentinel error, fields ...string) {
 func TestURL_JoinsTheParts(t *testing.T) {
 	t.Parallel()
 
-	page := url.Values{"offset": {"50"}, "limit": {"100"}}
+	page := url.Values{offsetName: {"50"}, limitName: {"100"}}
 
 	for name, test := range map[string]struct {
 		endpoint string
@@ -151,6 +154,20 @@ func TestURL_RefusesAnEmptySegment(t *testing.T) {
 	)
 
 	checkFaults(t, err, types.ErrEmptyValue, locationName)
+}
+
+func TestURL_RefusesAParameterThatTheEndpointHas(t *testing.T) {
+	t.Parallel()
+
+	query := url.Values{
+		limitName: {"50"}, offsetName: {"0"}, "date_to": {"now"},
+	}
+
+	_, err := request.URL(
+		newURL(t, endpoint+"?offset=9&key=1&limit=100"), nil, query,
+	)
+
+	checkFaults(t, err, types.ErrInvalidValue, limitName, offsetName)
 }
 
 func TestURL_NeedsAnEndpoint(t *testing.T) {
