@@ -201,6 +201,7 @@ func TestNewPatch_Refuses(t *testing.T) {
 		"":                           ocpi230http.ErrInvalidJSON,
 		"{":                          ocpi230http.ErrInvalidJSON,
 		"{\"status\":\"\xff\"}":      ocpi230http.ErrInvalidJSON,
+		"{\"last_updated\":\"\"}":    types.ErrEmptyValue,
 		"[]":                         types.ErrInvalidValue,
 		"null":                       types.ErrInvalidValue,
 		`{}`:                         types.ErrEmptyValue,
