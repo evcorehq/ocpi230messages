@@ -1,9 +1,10 @@
 // Package request holds the code that the packages of the functional modules
-// share: it builds and reads the URL of a request, and compares the URL with
-// the body.
+// share: it builds and reads the URL of a request, compares the URL with the
+// body, and reads a text field of a body.
 package request
 
 import (
+	"encoding/json"
 	"errors"
 	"maps"
 	"net/url"
@@ -12,6 +13,10 @@ import (
 
 	types "github.com/evcorehq/ocpi230types"
 )
+
+// Null is the JSON value null. A field with it is the same as a field that is
+// missing.
+const Null = "null"
 
 const (
 	separator    = "/"
@@ -206,6 +211,56 @@ func Read[T any](
 	value, err := create(text)
 	if err != nil {
 		return zero, inField(segment.Name, err)
+	}
+
+	return value, nil
+}
+
+// Field is a field of a JSON object, as the tables of the spec list it.
+type Field struct {
+	// Name is the name in the table, for example "last_updated".
+	Name string
+	// Type is the datatype in the table, for example "DateTime".
+	Type string
+	// Value is the JSON value without space around it, or nil if the field is
+	// missing.
+	Value json.RawMessage
+}
+
+// ReadText returns the value of a field that is a JSON string, created with
+// create. The section is the one that says that the field is required.
+//
+// It returns the errors of create with the name of the field as their field. It
+// also returns a [*types.ValidationError] that wraps:
+//   - [types.ErrEmptyValue] if the field is missing or null.
+//   - [types.ErrInvalidValue] if the value is not a JSON string.
+//
+//nolint:ireturn // T is a concrete type of ocpi230types.
+func ReadText[T any](
+	section string,
+	field Field,
+	create func(value string) (T, error),
+) (T, error) {
+	var (
+		zero T
+		text string
+	)
+
+	found := Parameter{Name: field.Name, Type: field.Type, Value: ""}
+
+	if field.Value == nil || string(field.Value) == Null {
+		return zero, refused(found, "the field must be present", section)
+	}
+
+	if json.Unmarshal(field.Value, &text) != nil {
+		found.Value = string(field.Value)
+
+		return zero, refused(found, "the value must be a JSON string", section)
+	}
+
+	value, err := create(text)
+	if err != nil {
+		return zero, inField(field.Name, err)
 	}
 
 	return value, nil
