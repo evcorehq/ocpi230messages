@@ -164,7 +164,7 @@ func TestURL_RefusesAParameterThatTheEndpointHas(t *testing.T) {
 	}
 
 	_, err := request.URL(
-		newURL(t, endpoint+"?offset=9&key=1&limit=100"), nil, query,
+		newURL(t, endpoint+"?offset=9&key=1&limit="), nil, query,
 	)
 
 	checkFaults(t, err, types.ErrInvalidValue, limitName, offsetName)
