@@ -155,6 +155,25 @@ release() {
   [[ "${output}" == *"working tree is not clean"* ]]
 }
 
+@test "an untracked file stops the release" {
+  # make check would test the file, but the tag does not have it.
+  echo 'package demo' > untracked.go
+  release v1.2.0
+  [ "${status}" -eq 1 ]
+  [[ "${output}" == *"working tree is not clean"* ]]
+  [ -z "$(git tag --list)" ]
+}
+
+@test "an ignored file does not stop the release" {
+  echo reports > .gitignore
+  git add .gitignore
+  git commit --quiet -m "chore: ignore the reports"
+  git push --quiet origin main
+  echo result > reports
+  release v1.2.0
+  [ "${status}" -eq 0 ]
+}
+
 @test "a branch other than main stops the release" {
   git checkout --quiet -b feature/x
   release v1.2.0
@@ -264,6 +283,34 @@ release() {
   [ -z "$(git -C "${ORIGIN}" tag --list)" ]
   run grep -q '^gh release create' "${LOG}"
   [ "${status}" -ne 0 ]
+}
+
+@test "a tag that origin refuses is removed, so the release can run again" {
+  printf '#!/usr/bin/env bash\nexit 1\n' > "${ORIGIN}/hooks/pre-receive"
+  chmod +x "${ORIGIN}/hooks/pre-receive"
+  release v1.2.0
+  [ "${status}" -eq 1 ]
+  [[ "${output}" == *"origin does not have the tag 'v1.2.0'"* ]]
+  [ -z "$(git tag --list)" ]
+  run grep -q '^gh release create' "${LOG}"
+  [ "${status}" -ne 0 ]
+
+  rm "${ORIGIN}/hooks/pre-receive"
+  release v1.2.0
+  [ "${status}" -eq 0 ]
+  [ "$(git -C "${ORIGIN}" cat-file -t v1.2.0)" = "tag" ]
+}
+
+@test "a tag stays when origin cannot say whether it has it" {
+  # The quality gates pass, and then origin is gone.
+  cat > "${FAKEBIN}/make" <<'EOF'
+#!/usr/bin/env bash
+git remote set-url origin "${STATE}/gone.git"
+EOF
+  release v1.2.0
+  [ "${status}" -eq 1 ]
+  [[ "${output}" == *"cannot check whether origin has the tag 'v1.2.0'"* ]]
+  [ "$(git tag --list)" = "v1.2.0" ]
 }
 
 @test "a release runs the quality gates, signs and pushes the tag, and publishes the notes" {

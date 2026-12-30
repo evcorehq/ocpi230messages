@@ -30,7 +30,10 @@ if [[ ! "${tag}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   exit 2
 fi
 
-if ! git diff --quiet || ! git diff --cached --quiet; then
+# An untracked file counts too: make check would test it, but the tag would not
+# have it.
+changes="$(git status --porcelain --untracked-files=all)"
+if [[ -n "${changes}" ]]; then
   echo "working tree is not clean; commit or stash changes first" >&2
   exit 1
 fi
@@ -108,7 +111,21 @@ echo "creating signed tag '${tag}'..." >&2
 git tag -s "${tag}" -m "${tag_message}"
 
 echo "pushing tag '${tag}'..." >&2
-git push origin "${tag}"
+if ! git push origin "refs/tags/${tag}"; then
+  # Without the tag on origin nothing is released, so remove the local tag: it
+  # would stop the next run. ls-remote exits 2 when origin does not have it.
+  found=0
+  git ls-remote --exit-code origin "refs/tags/${tag}" >/dev/null || found=$?
+  if [[ "${found}" -eq 2 ]]; then
+    git tag -d "${tag}" >/dev/null
+    echo "origin does not have the tag '${tag}'; removed the local tag" >&2
+    echo "fix the push, then run this script again" >&2
+  else
+    echo "cannot check whether origin has the tag '${tag}'" >&2
+    echo "if it does not, run: git tag -d ${tag}" >&2
+  fi
+  exit 1
+fi
 
 # The tag push starts the Release workflow, which also creates the release.
 # Whichever runs first creates it; the other leaves it as it is.
