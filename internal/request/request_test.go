@@ -23,6 +23,9 @@ const (
 	evseUID      = "3256"
 	separator    = "/"
 	oneSegment   = 1
+	firstSegment = 0
+	noFaults     = 0
+	parent       = ".."
 	section      = "Locations, GET Object: Request Parameters"
 	// hardId holds each character that has a meaning in a URL.
 	hardId = `A/b?c%2F d#e&f+g;h=i"`
@@ -133,7 +136,7 @@ func TestURL_RefusesDotSegments(t *testing.T) {
 	t.Parallel()
 
 	_, err := request.URL(newURL(t, endpoint), []request.Parameter{
-		idOf(".."),
+		idOf(parent),
 		idOf("..."),
 		{Name: evseName, Type: idType, Value: "."},
 	}, nil)
@@ -202,13 +205,13 @@ func TestRead_NamesTheParameter(t *testing.T) {
 // FuzzURL checks that every identifier that URL accepts comes back unchanged
 // from its own segment.
 func FuzzURL(f *testing.F) {
-	for _, seed := range []string{locationId, hardId, "..", "%2E", "//"} {
+	for _, seed := range []string{locationId, hardId, parent, "%2E", "//"} {
 		f.Add(seed)
 	}
 
 	f.Fuzz(func(t *testing.T, value string) {
 		created, err := types.NewCiString36(value)
-		if err != nil || value == "" || value == "." || value == ".." {
+		if err != nil || value == "" || value == "." || value == parent {
 			return
 		}
 
@@ -244,7 +247,7 @@ func throughURL(
 		t.Fatalf("got the segments %q", segments)
 	}
 
-	return request.Read(section, idOf(segments[0]), types.NewCiString36)
+	return request.Read(section, idOf(segments[firstSegment]), types.NewCiString36)
 }
 
 // FuzzRead checks that Read never fails with another error than a
@@ -258,7 +261,7 @@ func FuzzRead(f *testing.F) {
 		_, err := request.Read(
 			section, idOf(segment), types.NewCiString36,
 		)
-		if err != nil && len(types.ValidationErrors(err)) == 0 {
+		if err != nil && len(types.ValidationErrors(err)) == noFaults {
 			t.Errorf("got %v", err)
 		}
 	})
