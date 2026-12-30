@@ -43,6 +43,8 @@ with the section names of Conventional Changelog. The project follows
   `go.mod`.
 - CI finds a `BREAKING CHANGE:` footer also in a long list of commits.
 - An annotation of CI names the right file when its name has a comma.
+- `make test-fuzz` runs each target for a number of inputs, not for a time. With
+  a time, Go can fail when no input failed.
 
 ### Build System
 
