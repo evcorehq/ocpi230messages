@@ -1,0 +1,77 @@
+# sessions
+
+```go
+import "github.com/evcorehq/ocpi230messages/sessions"
+```
+
+Package sessions has the requests of the Sessions module of OCPI 2.3.0 Edition
+2: their method, URL, parameters and body.
+
+The package is in development. It has the GET list of the Sender Interface.
+
+The package reference also explains:
+
+- [Sending](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/sessions#hdr-Sending)
+- [Receiving](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/sessions#hdr-Receiving)
+- [The list needs date_from](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/sessions#hdr-The_list_needs_date_from)
+- [Errors](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/sessions#hdr-Errors)
+
+## Example
+
+An eMSP asks a CPO for the Sessions that changed since a date.
+
+```go
+package main
+
+import (
+    "fmt"
+
+    "github.com/evcorehq/ocpi230http"
+    "github.com/evcorehq/ocpi230messages/sessions"
+
+    types "github.com/evcorehq/ocpi230types"
+)
+
+// noOffset asks for the first page.
+const noOffset = 0
+
+func main() {
+    dateFrom, _ := types.NewDateTime("2019-01-28T12:00:00Z")
+    endpoint, _ := types.NewURL("https://www.server.com/ocpi/2.3.0/sessions")
+
+    page, _ := ocpi230http.NewPageRequest(ocpi230http.PageRequestFields{
+        DateFrom: &dateFrom, DateTo: nil, Offset: noOffset, Limit: nil,
+    })
+
+    request, err := sessions.NewGetList(page)
+    if err != nil {
+        fmt.Println(err)
+
+        return
+    }
+
+    address, err := request.URL(endpoint)
+    fmt.Println(request.Method(), address, err)
+}
+```
+
+Output:
+
+```text
+GET https://www.server.com/ocpi/2.3.0/sessions?date_from=2019-01-28T12%3A00%3A00Z <nil>
+```
+
+## Reference
+
+| Name | What it is |
+| --- | --- |
+| [`GetList`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/sessions#GetList) | GetList is the request for a page of the Sessions of a CPO, on the Sender Interface. |
+| [`NewGetList`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/sessions#NewGetList) | NewGetList creates a GetList. |
+| [`Request`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/sessions#Request) | Request is a request of the Sessions module. |
+| [`ParseSender`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/sessions#ParseSender) | ParseSender reads a request to the Sender Interface: a GetList. |
+
+The full reference is on [pkg.go.dev](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/sessions).
+This package is part of [`ocpi230messages`](../README.md).
+
+_This file comes from the Go source: change the package comment or the example,
+then run `make readmes`._
