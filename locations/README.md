@@ -7,12 +7,13 @@ import "github.com/evcorehq/ocpi230messages/locations"
 Package locations has the requests of the Locations module of OCPI 2.3.0 Edition
 2: their method, URL and parameters.
 
-The package is in development. It builds the requests of the Sender Interface.
-Reading them, and the Receiver Interface, come next.
+The package is in development. It has the Sender Interface now. The Receiver
+Interface comes next.
 
 The package reference also explains:
 
 - [Sending](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#hdr-Sending)
+- [Receiving](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#hdr-Receiving)
 - [Errors](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#hdr-Errors)
 
 ## Example
@@ -60,6 +61,7 @@ GET https://www.server.com/ocpi/2.3.0/locations/LOC1 <nil>
 | [`NewGetObject`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#NewGetObject) | NewGetObject creates a GetObject. |
 | [`GetObjectFields`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#GetObjectFields) | GetObjectFields holds the fields of a GetObject. |
 | [`Request`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#Request) | Request is a request of the Locations module. |
+| [`ParseSender`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#ParseSender) | ParseSender reads a request to the Sender Interface: a GetList or a GetObject. |
 
 The full reference is on [pkg.go.dev](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations).
 This package is part of [`ocpi230messages`](../README.md).

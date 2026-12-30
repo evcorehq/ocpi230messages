@@ -1,6 +1,8 @@
 package locations
 
 import (
+	"errors"
+
 	"github.com/evcorehq/ocpi230messages/internal/request"
 	types "github.com/evcorehq/ocpi230types"
 )
@@ -13,6 +15,11 @@ const (
 	ciString36Type = "CiString(36)"
 
 	getObjectSection = "Locations, GET Object: Request Parameters"
+
+	// noSegments and connectorSegments are the numbers of segments in the path
+	// of a list and in the longest path, that of a Connector.
+	noSegments        = 0
+	connectorSegments = 3
 )
 
 // objectPath names a Location, an EVSE or a Connector.
@@ -48,6 +55,33 @@ func newObjectPath(
 	path.connectorId = copyPointer(connectorId)
 
 	return path, nil
+}
+
+// readObjectPath returns the objectPath in segments, which are one to three.
+func readObjectPath(section string, segments []string) (objectPath, error) {
+	var found objectPath
+
+	errs := make([]error, len(segments))
+
+	names := []string{locationIdName, evseUidName, connectorIdName}
+
+	for index, segment := range segments {
+		value, err := request.Read(
+			section, idParameter(names[index], segment), types.NewCiString36,
+		)
+		errs[index] = err
+
+		switch names[index] {
+		case locationIdName:
+			found.locationId = value
+		case evseUidName:
+			found.evseUid = &value
+		default:
+			found.connectorId = &value
+		}
+	}
+
+	return found, errors.Join(errs...)
 }
 
 // parameters returns the segments that name the object.
