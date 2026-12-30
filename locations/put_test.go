@@ -219,6 +219,24 @@ func TestParseReceiver_ReportsTheURLAndTheBody(t *testing.T) {
 	checkRefused(t, got, err, ocpi230http.ErrInvalidJSON)
 }
 
+func TestParseReceiver_ComparesTheOtherIdentifiers(t *testing.T) {
+	t.Parallel()
+
+	got, err := locations.ParseReceiver(
+		http.MethodPut, "/BE//LOC2", []byte(locationJSON),
+	)
+	checkRefused(t, got, err, types.ErrInvalidValue)
+
+	if !slices.EqualFunc(
+		types.ValidationErrors(err), []string{partyIdName, idName},
+		func(fault *types.ValidationError, field string) bool {
+			return fault.Field == field
+		},
+	) {
+		t.Errorf("got %v, want the faults of the URL and the body", err)
+	}
+}
+
 // FuzzParseReceiver checks that a request that ParseReceiver accepts gives the
 // same request after it is sent again.
 func FuzzParseReceiver(f *testing.F) {
