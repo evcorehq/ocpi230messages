@@ -1,8 +1,8 @@
 // Package locations has the requests of the Locations module of OCPI 2.3.0
 // Edition 2: their method, URL and parameters.
 //
-// The package is in development. It has the Sender Interface now. The Receiver
-// Interface comes next.
+// The package is in development. It has the GET requests now. PUT and PATCH
+// come next.
 //
 // # Sending
 //
@@ -12,8 +12,10 @@
 //
 // # Receiving
 //
-// [ParseSender] reads a request to the Sender Interface. It returns one of the
-// types of this package, so use a type switch.
+// [ParseSender] reads a request to the Sender Interface, and [ParseReceiver]
+// one to the Receiver Interface. They return one of the types of this package,
+// so use a type switch. There is a function for each interface, because the
+// same path means a different thing on each.
 //
 // # Errors
 //

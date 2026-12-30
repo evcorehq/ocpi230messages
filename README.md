@@ -9,8 +9,8 @@
 method, URL, parameters and body, and PATCH.
 
 > **Status:** in development, before v1.0.0. The package
-> [locations](locations/README.md) builds and reads the requests of the
-> Sender Interface of the Locations module. The other requests come next.
+> [locations](locations/README.md) builds and reads the GET requests of the
+> Locations module. The other requests come next.
 > [CHANGELOG.md](CHANGELOG.md) lists each change.
 
 ## Overview

@@ -14,17 +14,18 @@ import (
 	types "github.com/evcorehq/ocpi230types"
 )
 
-// senderExamples is the number of example URLs of the Sender Interface in the
-// chapter.
+// senderExamples and receiverExamples are the numbers of example URLs of each
+// interface in the chapter.
 const (
-	senderExamples = 7
-	allExamples    = -1
-	urlGroup       = 1
-	moduleName     = "/locations"
+	senderExamples   = 7
+	receiverExamples = 3
+	allExamples      = -1
+	urlGroup         = 1
+	moduleName       = "/locations"
 )
 
-// TestSpecURLs reads every example URL of the Sender Interface, and builds the
-// same URL again.
+// TestSpecURLs reads every example URL of the Locations chapter that is not the
+// URL of a PUT or a PATCH, and builds the same URL again.
 func TestSpecURLs(t *testing.T) {
 	t.Parallel()
 
@@ -33,7 +34,7 @@ func TestSpecURLs(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	sender, _, found := strings.Cut(
+	sender, receiver, found := strings.Cut(
 		string(chapter), "\n==== Receiver Interface\n",
 	)
 	if !found {
@@ -44,6 +45,11 @@ func TestSpecURLs(t *testing.T) {
 		parsed *url.URL, path string,
 	) (locations.Request, error) {
 		return locations.ParseSender(http.MethodGet, path, parsed.Query())
+	})
+	checkURLs(t, receiver, receiverExamples, func(
+		_ *url.URL, path string,
+	) (locations.Request, error) {
+		return locations.ParseReceiver(http.MethodGet, path, nil)
 	})
 }
 

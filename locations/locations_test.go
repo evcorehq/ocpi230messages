@@ -200,12 +200,19 @@ func FuzzParseSender(f *testing.F) {
 			return
 		}
 
-		checkSentAgain(t, got)
+		checkSentAgain(t, got, func(
+			path string, query url.Values,
+		) (locations.Request, error) {
+			return locations.ParseSender(http.MethodGet, path, query)
+		})
 	})
 }
 
-// checkSentAgain checks that ParseSender reads the same request from its URL.
-func checkSentAgain(t *testing.T, want locations.Request) {
+// checkSentAgain checks that parse reads the same request from its URL.
+func checkSentAgain(
+	t *testing.T, want locations.Request,
+	parse func(path string, query url.Values) (locations.Request, error),
+) {
 	t.Helper()
 
 	address, err := want.URL(must[types.URL](t)(types.NewURL(endpoint)))
@@ -214,9 +221,10 @@ func checkSentAgain(t *testing.T, want locations.Request) {
 	}
 
 	sent := must[*url.URL](t)(url.Parse(address))
-	path := strings.TrimPrefix(sent.EscapedPath(), endpointPath)
 
-	got, err := locations.ParseSender(http.MethodGet, path, sent.Query())
+	got, err := parse(
+		strings.TrimPrefix(sent.EscapedPath(), endpointPath), sent.Query(),
+	)
 	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Errorf("got %v, %v, want %v", got, err, want)
 	}
