@@ -366,3 +366,19 @@ func TestReadText_NamesTheField(t *testing.T) {
 	_, err = request.ReadText(section, field, types.NewCiString36)
 	checkFaults(t, err, types.ErrEmptyValue, field.Name)
 }
+
+func TestMatch_AnEmptyValueIsAnotherValue(t *testing.T) {
+	t.Parallel()
+
+	const field = "id"
+
+	empty := types.CiString36{}
+
+	err := request.Match(field, idType, section, newId(t, locationId), empty)
+	checkFaults(t, err, types.ErrInvalidValue, field)
+
+	err = request.Match(field, idType, section, empty, newId(t, locationId))
+	if err != nil {
+		t.Errorf("a parameter that could not be read: got %v", err)
+	}
+}
