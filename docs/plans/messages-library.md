@@ -156,6 +156,7 @@ records the gap in the godoc, unless the table says otherwise.
 | The example of GET ActiveChargingProfile has a `response_url` that is not escaped | Writes it escaped. Reads both, but an unescaped `&` ends the value |
 | Nothing says how to escape an identifier in a URL | Percent-encoding, as RFC 3986 defines |
 | The identifiers `.` and `..` are valid CiStrings, but HTTP software removes such segments | Refuses to build the URL, because the request would reach another object |
+| An empty text is a valid CiString, but as a segment of a URL it names no object | An error, when the URL is built and when it is read |
 | Country codes and identifiers ignore case, but nothing says so for a URL | Compares body and URL without case |
 
 ## Inputs that need a test
@@ -201,7 +202,7 @@ Each task ends with `make check`, the godoc, the README and a line in
 - [x] **1. Tooling and this plan.**
 - [x] **2. Spec copies.** The chapters and the examples, in `testdata/spec`,
   unchanged, with the copyright notice.
-- [ ] **3. URLs and parameters.** The code that the packages share.
+- [x] **3. URLs and parameters.** The code that the packages share.
 - [ ] **4. Locations.** GET list, GET object, and the GET and PUT of the Receiver
   Interface.
 - [ ] **5. PATCH.** The shared code, and the PATCH of Location, EVSE and
