@@ -29,6 +29,13 @@ const (
 		`"power_type":"AC_3_PHASE","max_voltage":230,"max_amperage":32,` +
 		`"last_updated":"2019-06-24T12:39:09Z"}],` +
 		`"floor_level":"1","last_updated":"2019-06-24T12:39:09Z"}`
+	// privateJSON is a Location that only the owner of a Token may see.
+	privateJSON = `{"country_code":"BE","party_id":"BEC","id":"LOC1",` +
+		`"publish":false,"publish_allowed_to":[{"visual_number":"1",` +
+		`"issuer":"BEC"}],"address":"F.Rooseveltlaan 3A","city":"Gent",` +
+		`"country":"BEL","coordinates":{"latitude":"51.047599",` +
+		`"longitude":"3.729944"},"time_zone":"Europe/Brussels",` +
+		`"last_updated":"2019-06-24T12:39:09Z"}`
 	statusJSON = `{"status":"CHARGING",` + dateEnd
 )
 
@@ -191,6 +198,43 @@ func TestPatch_RefusesAResultThatIsNotValid(t *testing.T) {
 	_, err = newPatch(t, statusJSON).Apply(types.EVSE{})
 	if !errors.Is(err, types.ErrEmptyValue) {
 		t.Errorf("got %v for an EVSE that was never set", err)
+	}
+}
+
+// The patch is right on its own: it breaks a rule with a field that it does not
+// change.
+func TestPatch_ChecksTheRulesBetweenFields(t *testing.T) {
+	t.Parallel()
+
+	stored, err := ocpi230http.Decode[types.Location]([]byte(privateJSON))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	patch, err := ocpi230messages.NewPatch[types.Location](
+		[]byte(`{"publish":true,` + dateEnd),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := patch.Apply(stored.Value)
+	if !reflect.DeepEqual(got.Value, types.Location{}) ||
+		!errors.Is(err, types.ErrInvalidValue) {
+		t.Errorf("got %v, %v", got, err)
+	}
+
+	if !slices.EqualFunc(
+		types.ValidationErrors(err), []string{"publish_allowed_to"},
+		func(fault *types.ValidationError, field string) bool {
+			return fault.Field == field
+		},
+	) {
+		t.Errorf("got %v, want one error for publish_allowed_to", err)
+	}
+
+	if stored.Value.Publish() {
+		t.Error("the stored Location is published")
 	}
 }
 
