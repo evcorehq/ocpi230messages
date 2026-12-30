@@ -225,8 +225,8 @@ the same commands. Run `make check` before pushing.
   `testdata/spec` are for the functional tests. The
   [plan](plans/messages-library.md) lists them.
 - Fuzz targets: `FuzzNewPatch`, `FuzzParseReceiver`, `FuzzParseSender`,
-  `FuzzRead` and `FuzzURL`. Each parser of a path, of a query or of a body owes
-  one.
+  `FuzzRead`, `FuzzReadText` and `FuzzURL`. Each parser of a path, of a query
+  or of a body owes one.
 - Named hot paths: `BenchmarkParseReceiver`. The
   [plan](plans/messages-library.md#speed) names one more.
 - Database: none, so no `testdb` and no obligations registry.

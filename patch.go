@@ -52,8 +52,8 @@ type Patch[T Patchable] struct {
 // It returns an error that wraps [ocpi230http.ErrInvalidJSON] if body is not
 // valid JSON or is empty. Otherwise it returns a [*types.ValidationError] that
 // wraps:
-//   - [types.ErrEmptyValue] if last_updated is missing or null: "Any request to
-//     the PATCH method SHALL contain the last_updated field."
+//   - [types.ErrEmptyValue] if last_updated is missing, null or empty: "Any
+//     request to the PATCH method SHALL contain the last_updated field."
 //   - [types.ErrInvalidValue] if last_updated is not a DateTime, or if body is
 //     not a JSON object.
 //
