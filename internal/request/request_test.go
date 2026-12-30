@@ -280,7 +280,7 @@ func throughURL(
 }
 
 // FuzzRead checks that Read refuses a segment with the right error and without
-// a value.
+// a value, and that it reads an accepted value again when it is escaped.
 func FuzzRead(f *testing.F) {
 	for _, seed := range []string{locationId, "%2F", "%", "%zz", "é", ""} {
 		f.Add(seed)
@@ -291,6 +291,8 @@ func FuzzRead(f *testing.F) {
 			section, idOf(segment), types.NewCiString36,
 		)
 		if err == nil {
+			requireSameRead(t, got)
+
 			return
 		}
 
@@ -299,6 +301,18 @@ func FuzzRead(f *testing.F) {
 			t.Errorf("got %q, %v, want %v", got, err, want)
 		}
 	})
+}
+
+// requireSameRead escapes an accepted value and reads it again.
+func requireSameRead(t *testing.T, accepted types.CiString36) {
+	t.Helper()
+
+	again, err := request.Read(
+		section, idOf(url.PathEscape(accepted.Value())), types.NewCiString36,
+	)
+	if err != nil || again != accepted {
+		t.Errorf("read again: %q, %v, want %q", again, err, accepted)
+	}
 }
 
 // faultOf returns the sentinel for a segment that Read refuses.
