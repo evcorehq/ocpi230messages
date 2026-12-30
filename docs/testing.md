@@ -227,6 +227,6 @@ the same commands. Run `make check` before pushing.
 - Fuzz targets: `FuzzNewPatch`, `FuzzParseReceiver`, `FuzzParseSender`,
   `FuzzRead` and `FuzzURL`. Each parser of a path, of a query or of a body owes
   one.
-- Named hot paths: `BenchmarkParseReceiver`. The
-  [plan](plans/messages-library.md#speed) names one more.
+- Named hot paths: `BenchmarkParseReceiver` and `BenchmarkPatchApply`. The
+  [plan](plans/messages-library.md#speed) lists their input.
 - Database: none, so no `testdb` and no obligations registry.

@@ -1,6 +1,7 @@
 package ocpi230messages
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -34,7 +35,7 @@ type Patchable interface {
 // Patch is the body of a PATCH request: the fields of an object T that change.
 //
 // It holds the fields as JSON. The rules between the fields of T are about the
-// whole object, so they can only be checked with the stored object.
+// whole object, so [Patch.Apply] checks them on the result.
 //
 // A field that is null is the same as a field that is missing: it does not
 // change. The spec treats both alike (Terminology, Cardinality), and says that
@@ -57,7 +58,7 @@ type Patch[T Patchable] struct {
 //   - [types.ErrInvalidValue] if last_updated is not a DateTime, or if body is
 //     not a JSON object.
 //
-// It does not check the other fields.
+// It does not check the other fields. [Patch.Apply] does.
 func NewPatch[T Patchable](body json.RawMessage) (Patch[T], error) {
 	fields, err := readFields(body)
 	if err != nil {
@@ -112,6 +113,42 @@ func (p Patch[T]) Nulls() []string {
 	return names
 }
 
+// Apply returns a copy of stored with the changes of the patch. It does not
+// change stored. The Unknown of the result holds the fields of the patch that
+// the spec does not name, without the space in their JSON.
+//
+// A field of the patch replaces the whole field of the object, also when it is
+// a list or an object. The spec defines no way to change a part of one.
+//
+// It returns the errors of [ocpi230http.Encode] for stored, and those of
+// [ocpi230http.Decode] for the result.
+func (p Patch[T]) Apply(stored T) (ocpi230http.Decoded[T], error) {
+	encoded, err := ocpi230http.Encode(stored)
+	if err != nil {
+		return ocpi230http.Decoded[T]{}, fmt.Errorf(
+			"the stored object: %w", err,
+		)
+	}
+
+	fields, err := readFields(encoded)
+	if err != nil {
+		return ocpi230http.Decoded[T]{}, err
+	}
+
+	for name, value := range p.fields {
+		if string(value) != request.Null {
+			fields[name] = value
+		}
+	}
+
+	merged, err := writeFields(fields)
+	if err != nil {
+		return ocpi230http.Decoded[T]{}, err
+	}
+
+	return ocpi230http.Decode[T](merged)
+}
+
 // readFields returns the fields of the JSON object in body.
 func readFields(body json.RawMessage) (map[string]json.RawMessage, error) {
 	if !utf8.Valid(body) {
@@ -139,4 +176,20 @@ func readFields(body json.RawMessage) (map[string]json.RawMessage, error) {
 	}
 
 	return fields, nil
+}
+
+// writeFields returns the JSON object with fields. It does not escape "<", ">"
+// and "&", which json.Marshal does.
+func writeFields(fields map[string]json.RawMessage) (json.RawMessage, error) {
+	var text bytes.Buffer
+
+	encoder := json.NewEncoder(&text)
+	encoder.SetEscapeHTML(false)
+
+	err := encoder.Encode(fields)
+	if err != nil {
+		return nil, fmt.Errorf("write the patched object: %w", err)
+	}
+
+	return text.Bytes(), nil
 }

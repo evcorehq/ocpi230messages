@@ -14,6 +14,11 @@ import (
 )
 
 const (
+	noFaults    = 0
+	gotFormat   = "got %v"
+	wantFormat  = "got %v, want %v"
+	faultFormat = "got %v, want a ValidationError"
+
 	lastUpdatedName = "last_updated"
 	newDate         = "2026-12-30T08:00:00Z"
 	// dateEnd is the end of a patch: its last_updated.
@@ -27,6 +32,25 @@ const (
 	statusJSON = `{"status":"CHARGING",` + dateEnd
 )
 
+// storedEVSE returns the EVSE that the Receiver has.
+func storedEVSE(tb testing.TB) types.EVSE {
+	tb.Helper()
+
+	return decoded(tb, evseJSON)
+}
+
+// decoded returns the EVSE in text.
+func decoded(tb testing.TB, text string) types.EVSE {
+	tb.Helper()
+
+	found, err := ocpi230http.Decode[types.EVSE]([]byte(text))
+	if err != nil {
+		tb.Fatal(err)
+	}
+
+	return found.Value
+}
+
 // newPatch returns the patch in body.
 func newPatch(
 	tb testing.TB, body string,
@@ -39,6 +63,38 @@ func newPatch(
 	}
 
 	return patch
+}
+
+func TestPatch_ChangesOnlyItsFields(t *testing.T) {
+	t.Parallel()
+
+	stored := storedEVSE(t)
+	patch := newPatch(t, statusJSON)
+
+	got, err := patch.Apply(stored)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got.Value.Status() != types.StatusCharging ||
+		got.Value.LastUpdated() != patch.LastUpdated() ||
+		patch.LastUpdated().String() != newDate {
+		t.Errorf(gotFormat, got.Value)
+	}
+
+	if got.Value.Uid() != stored.Uid() ||
+		!reflect.DeepEqual(got.Value.FloorLevel(), stored.FloorLevel()) ||
+		!reflect.DeepEqual(got.Value.Connectors(), stored.Connectors()) {
+		t.Errorf("got %v, want the other fields of %v", got.Value, stored)
+	}
+
+	if !reflect.DeepEqual(stored, storedEVSE(t)) {
+		t.Errorf("the stored EVSE changed to %v", stored)
+	}
+
+	if string(patch.Body()) != statusJSON {
+		t.Errorf("got the body %s", patch.Body())
+	}
 }
 
 func TestPatch_NullDoesNotChangeAField(t *testing.T) {
@@ -60,8 +116,81 @@ func TestPatch_NullDoesNotChangeAField(t *testing.T) {
 		t.Errorf("got %s", got)
 	}
 
-	if patch.LastUpdated().String() != newDate {
-		t.Errorf("got %s", patch.LastUpdated())
+	got, err := patch.Apply(storedEVSE(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got.Value.Status() != types.StatusAvailable ||
+		got.Value.FloorLevel() == nil {
+		t.Errorf(gotFormat, got.Value)
+	}
+}
+
+func TestPatch_ReplacesAWholeList(t *testing.T) {
+	t.Parallel()
+
+	stored := storedEVSE(t)
+	first := newPatch(t, `{"capabilities":["RESERVABLE"],`+dateEnd)
+	second := newPatch(t, `{"capabilities":["UNLOCK_CAPABLE"],`+dateEnd)
+
+	for _, patch := range []ocpi230messages.Patch[types.EVSE]{first, second} {
+		got, err := patch.Apply(stored)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		stored = got.Value
+	}
+
+	want := []types.Capability{types.CapabilityUnlockCapable}
+	if got := stored.Capabilities(); !slices.Equal(got, want) {
+		t.Errorf(wantFormat, got, want)
+	}
+}
+
+func TestPatch_ReturnsUnknownFields(t *testing.T) {
+	t.Parallel()
+
+	got, err := newPatch(t, `{"vendor":"<a>&b",`+dateEnd).
+		Apply(storedEVSE(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := []ocpi230http.UnknownField{
+		{Path: "vendor", Value: []byte(`"<a>&b"`)},
+	}
+	if !reflect.DeepEqual(got.Unknown, want) {
+		t.Errorf(wantFormat, got.Unknown, want)
+	}
+}
+
+func TestPatch_RefusesAResultThatIsNotValid(t *testing.T) {
+	t.Parallel()
+
+	stored := storedEVSE(t)
+
+	patch := newPatch(t, `{"connectors":[],"floor_level":12,`+dateEnd)
+
+	got, err := patch.Apply(stored)
+	if !reflect.DeepEqual(
+		got.Value, types.EVSE{},
+	) || got.Unknown != nil {
+		t.Errorf("got %v, %v", got, err)
+	}
+
+	if len(types.ValidationErrors(err)) == noFaults {
+		t.Errorf(faultFormat, err)
+	}
+
+	if !reflect.DeepEqual(stored, storedEVSE(t)) {
+		t.Errorf("the stored EVSE changed to %v", stored)
+	}
+
+	_, err = newPatch(t, statusJSON).Apply(types.EVSE{})
+	if !errors.Is(err, types.ErrEmptyValue) {
+		t.Errorf("got %v for an EVSE that was never set", err)
 	}
 }
 
@@ -100,7 +229,7 @@ func TestNewPatch_Refuses(t *testing.T) {
 }
 
 // FuzzNewPatch checks that a patch that NewPatch accepts is the same after it
-// is read again.
+// is read again, and that an EVSE that Apply returns is valid.
 func FuzzNewPatch(f *testing.F) {
 	for _, seed := range []string{
 		statusJSON, evseJSON, "{}", "[]", `{"last_updated":1}`,
@@ -120,8 +249,10 @@ func FuzzNewPatch(f *testing.F) {
 		if again := newPatch(t, string(patch.Body())); !reflect.DeepEqual(
 			again, patch,
 		) {
-			t.Errorf("got %v, want %v", again, patch)
+			t.Errorf(wantFormat, again, patch)
 		}
+
+		checkApplied(t, patch)
 	})
 }
 
@@ -138,5 +269,36 @@ func checkRefused(
 			types.ErrInvalidValue,
 		}, func(kind error) bool { return errors.Is(err, kind) }) {
 		t.Errorf("got %v, %v, want no patch", got, err)
+	}
+}
+
+// checkApplied checks that Apply gives an EVSE that can be sent, or a fault.
+func checkApplied(t *testing.T, patch ocpi230messages.Patch[types.EVSE]) {
+	t.Helper()
+
+	got, err := patch.Apply(storedEVSE(t))
+	if err != nil {
+		if len(types.ValidationErrors(err)) == noFaults {
+			t.Errorf(faultFormat, err)
+		}
+
+		return
+	}
+
+	_, err = ocpi230http.Encode(got.Value)
+	if err != nil {
+		t.Errorf("the result is not valid: %v", err)
+	}
+}
+
+// BenchmarkPatchApply changes the status of an EVSE, the most frequent update.
+func BenchmarkPatchApply(b *testing.B) {
+	stored, patch := storedEVSE(b), newPatch(b, statusJSON)
+
+	for b.Loop() {
+		_, err := patch.Apply(stored)
+		if err != nil {
+			b.Fatal(err)
+		}
 	}
 }

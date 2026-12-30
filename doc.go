@@ -7,7 +7,8 @@
 //
 // # PATCH
 //
-// A [Patch] holds the fields of an object that change. [NewPatch] reads it.
+// A [Patch] holds the fields of an object that change. [NewPatch] reads it, and
+// [Patch.Apply] puts it on the stored object and checks the result as a whole.
 //
 // # Errors
 //
