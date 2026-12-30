@@ -102,16 +102,19 @@ func checkSameURL(t *testing.T, got locations.Request, want *url.URL) {
 		t.Fatal(err)
 	}
 
-	query := want.Query()
+	if parsed.Path != strings.TrimSuffix(want.Path, "/") ||
+		!reflect.DeepEqual(parsed.Query(), withZones(want.Query())) {
+		t.Errorf("got %s, want %s", parsed, want)
+	}
+}
 
+// withZones returns query with a "Z" after each date.
+func withZones(query url.Values) url.Values {
 	for _, name := range []string{"date_from", "date_to"} {
 		if query.Has(name) {
 			query.Set(name, query.Get(name)+"Z")
 		}
 	}
 
-	if parsed.Path != strings.TrimSuffix(want.Path, "/") ||
-		!reflect.DeepEqual(parsed.Query(), query) {
-		t.Errorf("got %s, want %s", parsed, want)
-	}
+	return query
 }
