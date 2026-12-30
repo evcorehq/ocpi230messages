@@ -19,6 +19,8 @@ const (
 	preferencesSegments = 2
 	sessionSegment      = 0
 	suffixSegment       = 1
+	// noValues is the number of values of a parameter that is missing.
+	noValues = 0
 )
 
 // ParseSender reads a request to the Sender Interface: a [GetList] or a
@@ -70,7 +72,7 @@ func readGetList(method string, query url.Values) (Request, error) {
 	}
 
 	page, err := ocpi230http.ParsePageRequest(query)
-	if !query.Has(dateFromName) {
+	if len(query[dateFromName]) == noValues {
 		err = errors.Join(missingDateFrom(), err)
 	}
 

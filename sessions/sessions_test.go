@@ -133,6 +133,14 @@ func TestGetList_NeedsDateFrom(t *testing.T) {
 	_, err = sessions.GetList{}.URL(must[types.URL](t)(types.NewURL(endpoint)))
 	checkFaults(t, err, types.ErrEmptyValue, dateFromName)
 
+	_, err = sessions.GetList{}.URL(types.URL{})
+	checkFaults(t, err, types.ErrEmptyValue, dateFromName, "endpoint")
+
+	_, err = sessions.ParseSender(
+		http.MethodGet, "", url.Values{dateFromName: {}}, nil,
+	)
+	checkFaults(t, err, types.ErrEmptyValue, dateFromName)
+
 	for text, fields := range map[string][]string{
 		"":                  {dateFromName},
 		"date_from=":        {dateFromName},
@@ -301,10 +309,23 @@ func FuzzParseSender(f *testing.F) {
 		got, err := sessions.ParseSender(method, path, query, []byte(body))
 		if err == nil {
 			checkRoundTrip(t, got, address)
-		} else if got != nil {
-			t.Errorf("got %v with the error %v", got, err)
+		} else {
+			checkRefused(t, got, err)
 		}
 	})
+}
+
+// checkRefused checks that there is no request, and that err is an error that
+// ParseSender lists.
+func checkRefused(t *testing.T, got sessions.Request, err error) {
+	t.Helper()
+
+	if got != nil || !slices.ContainsFunc([]error{
+		ocpi230messages.ErrUnknownRequest, ocpi230messages.ErrMethodNotAllowed,
+		types.ErrEmptyValue, types.ErrInvalidValue, ocpi230http.ErrInvalidJSON,
+	}, func(kind error) bool { return errors.Is(err, kind) }) {
+		t.Errorf("got %v with the error %v", got, err)
+	}
 }
 
 // checkRoundTrip builds the URL of a request that was read, and reads it again.
