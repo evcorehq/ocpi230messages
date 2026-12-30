@@ -35,11 +35,18 @@ func changesOf[T ocpi230messages.Patchable](
 	)
 }
 
+// newOwner returns the country code and the party ID of the CPO.
+func newOwner(t *testing.T) (types.CiString2, types.CiString3) {
+	t.Helper()
+
+	return must[types.CiString2](t)(types.NewCiString2("BE")),
+		must[types.CiString3](t)(types.NewCiString3("BEC"))
+}
+
 func TestPatch_SendsAndReadsEachObject(t *testing.T) {
 	t.Parallel()
 
-	countryCode := must[types.CiString2](t)(types.NewCiString2("BE"))
-	partyId := must[types.CiString3](t)(types.NewCiString3("BEC"))
+	countryCode, partyId := newOwner(t)
 
 	location := must[locations.PatchLocation](t)(locations.NewPatchLocation(
 		locations.PatchLocationFields{
@@ -119,10 +126,10 @@ func TestPatch_NeedsEachParameter(t *testing.T) {
 func TestPatch_MustMatchItsParameters(t *testing.T) {
 	t.Parallel()
 
+	countryCode, partyId := newOwner(t)
 	fields := locations.PatchLocationFields{
-		CountryCode: must[types.CiString2](t)(types.NewCiString2("BE")),
-		PartyId:     must[types.CiString3](t)(types.NewCiString3("BEC")),
-		LocationId:  newId(t, locationId),
+		CountryCode: countryCode, PartyId: partyId,
+		LocationId: newId(t, locationId),
 		Patch: changesOf[types.Location](
 			t, `{"country_code":"NL","party_id":1,"id":"LOC2",`+dateEnd,
 		),
@@ -142,6 +149,33 @@ func TestPatch_MustMatchItsParameters(t *testing.T) {
 	_, err = locations.NewPatchLocation(fields)
 	if err != nil {
 		t.Errorf("an id that is null: %v", err)
+	}
+}
+
+func TestPatch_CannotRenameAnEVSEOrAConnector(t *testing.T) {
+	t.Parallel()
+
+	countryCode, partyId := newOwner(t)
+
+	evse, err := locations.NewPatchEVSE(locations.PatchEVSEFields{
+		CountryCode: countryCode, PartyId: partyId,
+		LocationId: newId(t, locationId), EvseUid: newId(t, evseId),
+		Patch: changesOf[types.EVSE](t, `{"uid":"2",`+dateEnd),
+	})
+	checkFaults(t, err, types.ErrInvalidValue, "uid")
+
+	connector, err := locations.NewPatchConnector(
+		locations.PatchConnectorFields{
+			CountryCode: countryCode, PartyId: partyId,
+			LocationId: newId(t, locationId), EvseUid: newId(t, evseId),
+			ConnectorId: newId(t, "2"),
+			Patch:       changesOf[types.Connector](t, connectorPatch),
+		},
+	)
+	checkFaults(t, err, types.ErrInvalidValue, idName)
+
+	if evse.Body() != nil || connector.Body() != nil {
+		t.Errorf("got %v, %v", evse, connector)
 	}
 }
 
