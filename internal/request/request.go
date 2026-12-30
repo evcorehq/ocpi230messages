@@ -214,18 +214,25 @@ func Read[T any](
 // Match returns a [*types.ValidationError] that wraps [types.ErrInvalidValue]
 // if inBody is not the same as inURL, ignoring case. The field is that of the
 // body, and the section is the one that lists the parameter.
+//
+// It does not compare an inURL without text: such a parameter is already a
+// fault of the URL.
 func Match[T Text[T]](
 	field, typeName, section string,
 	inURL, inBody T,
 ) error {
-	if inBody.Equal(inURL) {
+	if inURL.Value() == "" || inBody.Equal(inURL) {
 		return nil
 	}
 
-	return refused(
-		Parameter{Name: field, Type: typeName, Value: inBody.Value()},
-		"the value must be the same as in the URL", section,
-	)
+	return &types.ValidationError{
+		Field:   field,
+		Type:    typeName,
+		Value:   inBody.Value(),
+		Rule:    "the value must be the same as in the URL",
+		Section: section,
+		Err:     types.ErrInvalidValue,
+	}
 }
 
 // refused returns the error for a parameter that breaks rule. It wraps
