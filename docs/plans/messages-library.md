@@ -1,6 +1,6 @@
 # Plan: the OCPI 2.3.0 messages library
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-30
 
 **Goal:** describe every request of the nine functional modules of OCPI 2.3.0
@@ -18,17 +18,17 @@ the spec. A test compares the parameters with the tables of the spec.
 `v2.3.0-ed2`, commit `32a74ae`: the chapters of the nine modules, and Transport
 and format.
 
-## Proposals
+## Decisions
 
-These choices change the API. They are open until the maintainer confirms them.
+The maintainer accepted these choices on 2026-12-30.
 
-| # | Question | Proposal | Reason |
+| # | Question | Decision | Reason |
 | --- | --- | --- | --- |
-| P1 | One package, or one for each module? | One package for each module, such as `locations` and `tokens` | Each module of the engine is its own repository and needs one package. The names stay short: `locations.PutEVSE`. `ocpp21messages` also has a package for each message |
-| P2 | How is a PATCH held? | As the JSON fields that it changes. `Apply` puts them on the stored object and checks the result as a whole | See [PATCH](#patch) |
-| P3 | A body that does not match its URL | An error | For `country_code` and `party_id` the spec says "SHALL be the same value". For the other identifiers, the tables define the URL value as the identifier of the object |
-| P4 | `null` in a PATCH | The same as a field that is left out: unchanged. The caller can see which fields were `null` | Terminology treats `null` and a missing field alike, and Locations says that PATCH is "not suitable to remove information" |
-| P5 | Versions and Credentials | Not here | They have no parameters and the spec defines no structure for their URLs. `ocpi230http` has their objects |
+| D1 | One package, or one for each module? | One package for each module, such as `locations` and `tokens` | Each module of the engine is its own repository and needs one package. The names stay short: `locations.PutEVSE`. `ocpp21messages` also has a package for each message |
+| D2 | How is a PATCH held? | As the JSON fields that it changes. `Apply` puts them on the stored object and checks the result as a whole | See [PATCH](#patch) |
+| D3 | A body that does not match its URL | An error | For `country_code` and `party_id` the spec says "SHALL be the same value". For the other identifiers, the tables define the URL value as the identifier of the object |
+| D4 | `null` in a PATCH | The same as a field that is left out: unchanged. The caller can see which fields were `null` | Terminology treats `null` and a missing field alike, and Locations says that PATCH is "not suitable to remove information" |
+| D5 | Versions and Credentials | Not here | They have no parameters and the spec defines no structure for their URLs. `ocpi230http` has their objects |
 
 ## Scope
 
@@ -61,7 +61,7 @@ Not in this library:
 
 ## Design
 
-The names below are the proposal for the API. Each pull request can adjust them.
+The names below are a sketch of the API. Each pull request can adjust them.
 
 ### Sending
 
@@ -112,7 +112,7 @@ Token.
 | A | Keep the JSON fields. `Apply` puts them on the JSON of the stored object, and `ocpi230http.Decode` checks the result | Little code. The rules between fields run on the result, which is what they are about. Unknown fields are kept | A bad value shows up in `Apply`, not when the request is read |
 | B | One class for each object, with every field optional | A bad value shows up when the request is read | 86 fields in five more classes, and the JSON code for them. The rules between fields still need the stored object |
 
-**Proposal: A.** The Receiver needs the stored object in any case: without it,
+**Decision: A.** The Receiver needs the stored object in any case: without it,
 the spec wants the client to do a PUT.
 
 Rules:
@@ -123,7 +123,7 @@ Rules:
   defines no way to change a part of a list or of a nested object.
 - `charging_periods` of a Session is the exception. The spec: the periods are
   added to the existing ones, and an empty list changes nothing.
-- An identifier in the body must match the URL (P3). So a PATCH cannot rename an
+- An identifier in the body must match the URL (D3). So a PATCH cannot rename an
   object.
 
 ### Commands

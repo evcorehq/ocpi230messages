@@ -49,6 +49,8 @@ reading the spec.
   its own.
 - For `make lint-md`: [Node.js](https://nodejs.org/), for `npx`. The target
   runs markdownlint-cli at the version that CI pins.
+- For `make check` and `make test-scripts`:
+  [bats](https://github.com/bats-core/bats-core) 1.13.0.
 - For `make format`: [gci](https://github.com/daixiang0/gci),
   [gofumpt](https://github.com/mvdan/gofumpt),
   [golines](https://github.com/segmentio/golines) and

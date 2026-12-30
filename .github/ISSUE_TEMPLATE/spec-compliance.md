@@ -1,6 +1,6 @@
 ---
 name: OCPI spec compliance issue
-about: Something deviates from the OCPI spec (2.3.0, 2.2.1 or 2.1.1)
+about: Something deviates from the OCPI spec (2.3.0 Edition 2)
 labels: spec, bug
 ---
 

@@ -87,7 +87,8 @@ Only the maintainer releases, from a machine with GPG set up, because every
 tag is signed and annotated.
 
 1. Move the `Unreleased` lines of `CHANGELOG.md` to a new section for the
-   version, on a branch named `release/vX.Y.Z`. A push to that branch starts
+   version, on a branch named `release/vX.Y.Z`. The heading is `## [v0.1.0]`
+   before v1, and `## [1.0.0]`, without the `v`, from v1. A push to that branch starts
    the Full tests workflow. Open a pull request, and merge it when CI and
    Full tests pass.
 2. Run `make release-check` on `main` and check the suggested version.
