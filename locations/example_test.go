@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"github.com/evcorehq/ocpi230http"
+	"github.com/evcorehq/ocpi230messages"
 	"github.com/evcorehq/ocpi230messages/locations"
 	types "github.com/evcorehq/ocpi230types"
 )
@@ -86,6 +87,39 @@ func ExampleNewPutConnector() {
 	fmt.Println(request.Method(), address, err)
 	// Output:
 	// PUT https://www.server.com/ocpi/2.3.0/locations/BE/BEC/LOC1/3256/1 <nil>
+}
+
+// A CPO pushes the new status of an EVSE.
+func ExampleNewPatchEVSE() {
+	countryCode, _ := types.NewCiString2("BE")
+	partyId, _ := types.NewCiString3("BEC")
+	locationId, _ := types.NewCiString36("LOC1")
+	evseUid, _ := types.NewCiString36("3256")
+	endpoint, _ := types.NewURL("https://www.server.com/ocpi/2.3.0/locations")
+
+	changes, err := ocpi230messages.NewPatch[types.EVSE]([]byte(
+		`{"status": "CHARGING", "last_updated": "2019-06-24T13:00:00Z"}`,
+	))
+	if err != nil {
+		fmt.Println(err)
+
+		return
+	}
+
+	request, err := locations.NewPatchEVSE(locations.PatchEVSEFields{
+		CountryCode: countryCode, PartyId: partyId, LocationId: locationId,
+		EvseUid: evseUid, Patch: changes,
+	})
+	if err != nil {
+		fmt.Println(err)
+
+		return
+	}
+
+	address, err := request.URL(endpoint)
+	fmt.Println(request.Method(), address, err)
+	// Output:
+	// PATCH https://www.server.com/ocpi/2.3.0/locations/BE/BEC/LOC1/3256 <nil>
 }
 
 // An eMSP reads a request. The path is the part of the URL after its own
