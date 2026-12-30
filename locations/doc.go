@@ -1,7 +1,7 @@
 // Package locations has the requests of the Locations module of OCPI 2.3.0
 // Edition 2: their method, URL, parameters and body.
 //
-// The package is in development. PATCH comes next.
+// The package is in development. Reading a PATCH comes next.
 //
 // # Sending
 //

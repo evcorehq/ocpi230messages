@@ -2,6 +2,7 @@ package locations
 
 import (
 	"errors"
+	"slices"
 
 	"github.com/evcorehq/ocpi230messages/internal/request"
 	types "github.com/evcorehq/ocpi230types"
@@ -23,6 +24,7 @@ const (
 	getObjectSection = "Locations, GET Object: Request Parameters"
 	getOwnedSection  = "Locations, Receiver Interface, GET Method"
 	putSection       = "Locations, Receiver Interface, PUT Method"
+	patchSection     = "Locations, Receiver Interface, PATCH Method"
 
 	countryCodeSegment = 0
 	partyIdSegment     = 1
@@ -69,6 +71,33 @@ func readOwner(section string, segments []string) (owner, error) {
 	return owner{countryCode: countryCode, partyId: partyId},
 		errors.Join(countryErr, partyErr)
 }
+
+// target is the object that a PUT or a PATCH request changes.
+type target struct {
+	owner owner
+	path  objectPath
+}
+
+// URL returns the URL of the request. See [Request].
+func (t target) URL(endpoint types.URL) (string, error) {
+	return request.URL(endpoint, t.parameters(), nil)
+}
+
+// CountryCode returns the parameter country_code.
+func (t target) CountryCode() types.CiString2 { return t.owner.countryCode }
+
+// PartyId returns the parameter party_id.
+func (t target) PartyId() types.CiString3 { return t.owner.partyId }
+
+// LocationId returns the parameter location_id.
+func (t target) LocationId() types.CiString36 { return t.path.locationId }
+
+// parameters returns every segment of the URL.
+func (t target) parameters() []request.Parameter {
+	return slices.Concat(t.owner.parameters(), t.path.parameters())
+}
+
+func (target) sealed() {}
 
 // objectPath names a Location, an EVSE or a Connector.
 type objectPath struct {

@@ -7,7 +7,7 @@ import "github.com/evcorehq/ocpi230messages/locations"
 Package locations has the requests of the Locations module of OCPI 2.3.0 Edition
 2: their method, URL, parameters and body.
 
-The package is in development. PATCH comes next.
+The package is in development. Reading a PATCH comes next.
 
 The package reference also explains:
 
@@ -59,6 +59,36 @@ GET https://www.server.com/ocpi/2.3.0/locations/LOC1 <nil>
 | `EvseUid` | `*types.CiString36` | EvseUid is evse_uid: "Evse.uid, required when requesting an EVSE or Connector object." |
 | `ConnectorId` | `*types.CiString36` | ConnectorId is connector_id: "Connector.id, required when requesting a Connector object." |
 
+## PatchConnectorFields
+
+| Field | Type | What it holds |
+| --- | --- | --- |
+| `CountryCode` | `types.CiString2` | CountryCode is country_code: the country code of the CPO. |
+| `PartyId` | `types.CiString3` | PartyId is party_id: the party ID of the CPO. |
+| `LocationId` | `types.CiString36` | LocationId is location_id: the id of the Location of the Connector. |
+| `EvseUid` | `types.CiString36` | EvseUid is evse_uid: the uid of the EVSE of the Connector. |
+| `ConnectorId` | `types.CiString36` | ConnectorId is connector_id: the id of the Connector to change. |
+| `Patch` | `ocpi230messages.Patch[types.Connector]` | Patch holds the fields of the Connector that change. |
+
+## PatchEVSEFields
+
+| Field | Type | What it holds |
+| --- | --- | --- |
+| `CountryCode` | `types.CiString2` | CountryCode is country_code: the country code of the CPO. |
+| `PartyId` | `types.CiString3` | PartyId is party_id: the party ID of the CPO. |
+| `LocationId` | `types.CiString36` | LocationId is location_id: the id of the Location of the EVSE. |
+| `EvseUid` | `types.CiString36` | EvseUid is evse_uid: the uid of the EVSE to change. |
+| `Patch` | `ocpi230messages.Patch[types.EVSE]` | Patch holds the fields of the EVSE that change. |
+
+## PatchLocationFields
+
+| Field | Type | What it holds |
+| --- | --- | --- |
+| `CountryCode` | `types.CiString2` | CountryCode is country_code: the country code of the CPO. |
+| `PartyId` | `types.CiString3` | PartyId is party_id: the party ID of the CPO. |
+| `LocationId` | `types.CiString36` | LocationId is location_id: the id of the Location to change. |
+| `Patch` | `ocpi230messages.Patch[types.Location]` | Patch holds the fields of the Location that change. |
+
 ## PutConnectorFields
 
 | Field | Type | What it holds |
@@ -90,6 +120,15 @@ GET https://www.server.com/ocpi/2.3.0/locations/LOC1 <nil>
 | [`GetObject`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#GetObject) | GetObject is the request for one Location, EVSE or Connector of a CPO, on the Sender Interface. |
 | [`NewGetObject`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#NewGetObject) | NewGetObject creates a GetObject. |
 | [`GetObjectFields`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#GetObjectFields) | GetObjectFields holds the fields of a GetObject. |
+| [`PatchConnector`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#PatchConnector) | PatchConnector is the request of a CPO to change fields of a Connector, on the Receiver Interface. |
+| [`NewPatchConnector`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#NewPatchConnector) | NewPatchConnector creates a PatchConnector. |
+| [`PatchConnectorFields`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#PatchConnectorFields) | PatchConnectorFields holds the fields of a PatchConnector. |
+| [`PatchEVSE`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#PatchEVSE) | PatchEVSE is the request of a CPO to change fields of an EVSE, on the Receiver Interface. |
+| [`NewPatchEVSE`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#NewPatchEVSE) | NewPatchEVSE creates a PatchEVSE. |
+| [`PatchEVSEFields`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#PatchEVSEFields) | PatchEVSEFields holds the fields of a PatchEVSE. |
+| [`PatchLocation`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#PatchLocation) | PatchLocation is the request of a CPO to change fields of a Location, on the Receiver Interface. |
+| [`NewPatchLocation`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#NewPatchLocation) | NewPatchLocation creates a PatchLocation. |
+| [`PatchLocationFields`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#PatchLocationFields) | PatchLocationFields holds the fields of a PatchLocation. |
 | [`PutConnector`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#PutConnector) | PutConnector is the request of a CPO to store a new Connector or to replace one, on the Receiver Interface. |
 | [`NewPutConnector`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#NewPutConnector) | NewPutConnector creates a PutConnector. |
 | [`PutConnectorFields`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#PutConnectorFields) | PutConnectorFields holds the fields of a PutConnector. |
