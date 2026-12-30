@@ -8,6 +8,10 @@ with the section names of Conventional Changelog. The project follows
 
 ## [Unreleased]
 
+### Features
+
+- `locations`: the requests of the Sender Interface, GET list and GET object.
+
 ### Documentation
 
 - The plan of the library, in `docs/plans/messages-library.md`.
