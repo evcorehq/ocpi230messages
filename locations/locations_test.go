@@ -8,15 +8,18 @@ import (
 	"net/url"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/evcorehq/ocpi230http"
+	"github.com/evcorehq/ocpi230messages"
 	"github.com/evcorehq/ocpi230messages/locations"
 	types "github.com/evcorehq/ocpi230types"
 )
 
 const (
-	endpoint = "https://www.server.com/ocpi/2.3.0/locations"
+	endpointPath = "/ocpi/2.3.0/locations"
+	endpoint     = "https://www.server.com" + endpointPath
 
 	locationId = "LOC1"
 	evseId     = "3256"
@@ -96,6 +99,15 @@ func TestGetList_KeepsThePage(t *testing.T) {
 	if !reflect.DeepEqual(sent.Page(), page) {
 		t.Errorf("got the page %v, want %v", sent.Page(), page)
 	}
+
+	for _, path := range []string{"", "/"} {
+		got, err := locations.ParseSender(
+			http.MethodGet, path, query,
+		)
+		if err != nil || !reflect.DeepEqual(got, sent) {
+			t.Errorf("%q: got %v, %v, want %v", path, got, err, sent)
+		}
+	}
 }
 
 func TestGetObject_NamesEachObject(t *testing.T) {
@@ -126,6 +138,11 @@ func TestGetObject_NamesEachObject(t *testing.T) {
 		if !reflect.DeepEqual(got, fields) {
 			t.Errorf("got %v, want %v", got, fields)
 		}
+
+		received, err := locations.ParseSender(http.MethodGet, path, nil)
+		if err != nil || !reflect.DeepEqual(received, sent) {
+			t.Errorf("%s: got %v, %v, want %v", path, received, err, sent)
+		}
 	}
 }
 
@@ -139,4 +156,68 @@ func TestGetObject_ConnectorNeedsAnEVSE(t *testing.T) {
 	})
 
 	checkFaults(t, err, types.ErrEmptyValue, locationIdName, evseUidName)
+}
+
+func TestParseSender_Refuses(t *testing.T) {
+	t.Parallel()
+
+	_, err := locations.ParseSender(http.MethodGet, "/LOC1/3256/1/2", nil)
+	checkIs(t, err, ocpi230messages.ErrUnknownRequest)
+
+	_, err = locations.ParseSender(http.MethodPut, "/LOC1", nil)
+	checkIs(t, err, ocpi230messages.ErrMethodNotAllowed)
+
+	_, err = locations.ParseSender(http.MethodGet, "//3256/", nil)
+	checkFaults(t, err, types.ErrEmptyValue, locationIdName, connectorIdName)
+
+	_, err = locations.ParseSender(
+		http.MethodGet, "", url.Values{limitName: {"-1"}},
+	)
+	checkFaults(t, err, types.ErrInvalidValue, limitName)
+}
+
+// checkIs checks that err wraps want.
+func checkIs(t *testing.T, err, want error) {
+	t.Helper()
+
+	if !errors.Is(err, want) {
+		t.Errorf("got %v, want %v", err, want)
+	}
+}
+
+// FuzzParseSender checks that a request that ParseSender accepts is the same
+// after it is sent again.
+func FuzzParseSender(f *testing.F) {
+	for _, seed := range []string{"", "/LOC1/3256/1", "/A%2FB", "/..", "//"} {
+		f.Add(seed, "10", "2019-01-28T12:00:00Z")
+	}
+
+	f.Fuzz(func(t *testing.T, path, limit, dateFrom string) {
+		got, err := locations.ParseSender(http.MethodGet, path, url.Values{
+			limitName: {limit}, "date_from": {dateFrom},
+		})
+		if err != nil {
+			return
+		}
+
+		checkSentAgain(t, got)
+	})
+}
+
+// checkSentAgain checks that ParseSender reads the same request from its URL.
+func checkSentAgain(t *testing.T, want locations.Request) {
+	t.Helper()
+
+	address, err := want.URL(must[types.URL](t)(types.NewURL(endpoint)))
+	if err != nil {
+		return // An identifier is "." or "..".
+	}
+
+	sent := must[*url.URL](t)(url.Parse(address))
+	path := strings.TrimPrefix(sent.EscapedPath(), endpointPath)
+
+	got, err := locations.ParseSender(http.MethodGet, path, sent.Query())
+	if err != nil || !reflect.DeepEqual(got, want) {
+		t.Errorf("got %v, %v, want %v", got, err, want)
+	}
 }
