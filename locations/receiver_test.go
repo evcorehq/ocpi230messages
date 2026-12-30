@@ -61,11 +61,12 @@ func TestParseReceiver_RefusesAnUnknownPath(t *testing.T) {
 	t.Parallel()
 
 	for _, path := range []string{"", "/BE", "/BE/BEC", connectorPath + "/2"} {
-		_, err := locations.ParseReceiver(http.MethodGet, path, nil)
-		checkIs(t, err, ocpi230messages.ErrUnknownRequest)
+		got, err := locations.ParseReceiver(http.MethodGet, path, nil)
+		checkRefused(t, got, err, ocpi230messages.ErrUnknownRequest)
 	}
 
-	_, err := locations.ParseReceiver(http.MethodGet, "/BEL/BECX/LOC1", nil)
+	got, err := locations.ParseReceiver(http.MethodGet, "/BEL/BECX/LOC1", nil)
+	checkRefused(t, got, err, types.ErrInvalidValue)
 	checkFaults(t, err, types.ErrInvalidValue, countryCodeName, partyIdName)
 }
 
@@ -73,8 +74,8 @@ func TestParseReceiver_RefusesAnotherMethod(t *testing.T) {
 	t.Parallel()
 
 	for _, method := range []string{http.MethodPost, http.MethodDelete, "get"} {
-		_, err := locations.ParseReceiver(method, locationPath, nil)
-		checkIs(t, err, ocpi230messages.ErrMethodNotAllowed)
+		got, err := locations.ParseReceiver(method, locationPath, nil)
+		checkRefused(t, got, err, ocpi230messages.ErrMethodNotAllowed)
 	}
 }
 
@@ -90,6 +91,11 @@ func FuzzParseReceiver(f *testing.F) {
 	f.Fuzz(func(t *testing.T, path string) {
 		want, err := locations.ParseReceiver(http.MethodGet, path, nil)
 		if err != nil {
+			checkRefused(
+				t, want, err, ocpi230messages.ErrUnknownRequest,
+				types.ErrEmptyValue, types.ErrInvalidValue,
+			)
+
 			return
 		}
 
