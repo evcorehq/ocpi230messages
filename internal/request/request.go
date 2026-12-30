@@ -59,7 +59,8 @@ func Require(section string, parameters ...Parameter) error {
 //
 // It returns an error that joins one [*types.ValidationError] for each value
 // that cannot be in a URL:
-//   - an endpoint URL that was never set wraps [types.ErrEmptyValue].
+//   - an endpoint URL that was never set, or an empty segment, wraps
+//     [types.ErrEmptyValue].
 //   - a segment "." or ".." wraps [types.ErrInvalidValue]. HTTP software
 //     removes such a segment, also when it is escaped, so the request would
 //     reach another object.
@@ -72,6 +73,7 @@ func URL(
 		Require(urlSection, Parameter{
 			Name: "endpoint", Type: urlType, Value: endpoint.Value(),
 		}),
+		Require(urlSection, segments...),
 		refuseDots(segments),
 	)
 	if err != nil {
