@@ -32,4 +32,7 @@ var (
 	_ Request = (*GetList)(nil)
 	_ Request = (*GetObject)(nil)
 	_ Request = (*GetClientOwnedObject)(nil)
+	_ Request = (*PutLocation)(nil)
+	_ Request = (*PutEVSE)(nil)
+	_ Request = (*PutConnector)(nil)
 )

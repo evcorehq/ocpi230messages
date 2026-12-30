@@ -20,6 +20,7 @@ const (
 
 	getObjectSection = "Locations, GET Object: Request Parameters"
 	getOwnedSection  = "Locations, Receiver Interface, GET Method"
+	putSection       = "Locations, Receiver Interface, PUT Method"
 
 	countryCodeSegment = 0
 	partyIdSegment     = 1
