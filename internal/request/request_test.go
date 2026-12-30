@@ -3,6 +3,7 @@
 package request_test
 
 import (
+	"encoding/json"
 	"errors"
 	"net/url"
 	"slices"
@@ -365,6 +366,62 @@ func TestReadText_NamesTheField(t *testing.T) {
 	field.Value = nil
 	_, err = request.ReadText(section, field, types.NewCiString36)
 	checkFaults(t, err, types.ErrEmptyValue, field.Name)
+}
+
+// FuzzReadText checks that ReadText refuses a value with a kind that it
+// documents, and that it reads an accepted value again as the same value.
+func FuzzReadText(f *testing.F) {
+	for _, seed := range []string{
+		"", request.Null, `""`, `"LOC1"`, `"é"`, "1", `["LOC"]`, `"`,
+	} {
+		f.Add([]byte(seed))
+	}
+
+	f.Fuzz(func(t *testing.T, value []byte) {
+		got, err := readId(value)
+		if err != nil {
+			checkNoText(t, got, err)
+
+			return
+		}
+
+		requireSameText(t, got)
+	})
+}
+
+// requireSameText encodes an accepted value and reads it again.
+func requireSameText(t *testing.T, accepted types.CiString36) {
+	t.Helper()
+
+	text, err := json.Marshal(accepted.Value())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	again, err := readId(text)
+	if err != nil || again != accepted {
+		t.Errorf("read again: %q, %v, want %q", again, err, accepted)
+	}
+}
+
+// readId reads the JSON value of an identifier with ReadText.
+func readId(value []byte) (types.CiString36, error) {
+	return request.ReadText(
+		section, request.Field{Name: "id", Type: idType, Value: value},
+		types.NewCiString36,
+	)
+}
+
+// checkNoText checks that there is no value, and that err has a kind that
+// ReadText documents.
+func checkNoText(t *testing.T, got types.CiString36, err error) {
+	t.Helper()
+
+	known := errors.Is(err, types.ErrEmptyValue) ||
+		errors.Is(err, types.ErrInvalidValue)
+	if !known || got != (types.CiString36{}) {
+		t.Errorf("got %q, %v, want no value", got, err)
+	}
 }
 
 func TestMatch_AnEmptyValueIsAnotherValue(t *testing.T) {
