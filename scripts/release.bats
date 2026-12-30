@@ -313,6 +313,30 @@ EOF
   [ "$(git tag --list)" = "v1.2.0" ]
 }
 
+@test "a tag stays when origin has it although the push failed" {
+  # The push goes to two places: origin takes the tag, the other is gone.
+  git remote set-url --push origin "${ORIGIN}"
+  git remote set-url --push --add origin "${STATE}/gone.git"
+  release v1.2.0
+  [ "${status}" -eq 1 ]
+  [[ "${output}" == *"origin has the tag 'v1.2.0'"* ]]
+  [[ "${output}" != *"cannot check"* ]]
+  [ "$(git tag --list)" = "v1.2.0" ]
+  [ "$(git -C "${ORIGIN}" tag --list)" = "v1.2.0" ]
+}
+
+@test "a tag stays when only the push address of origin has it" {
+  # Origin is read from one repository and pushed to others.
+  git clone -q --bare "${ORIGIN}" "${STATE}/push.git"
+  git remote set-url --push origin "${STATE}/push.git"
+  git remote set-url --push --add origin "${STATE}/gone.git"
+  release v1.2.0
+  [ "${status}" -eq 1 ]
+  [[ "${output}" == *"origin has the tag 'v1.2.0'"* ]]
+  [ "$(git tag --list)" = "v1.2.0" ]
+  [ "$(git -C "${STATE}/push.git" tag --list)" = "v1.2.0" ]
+}
+
 @test "a release runs the quality gates, signs and pushes the tag, and publishes the notes" {
   release v1.2.0
   [ "${status}" -eq 0 ]
