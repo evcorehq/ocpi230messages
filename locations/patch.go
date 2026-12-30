@@ -184,14 +184,10 @@ func readPatch[T ocpi230messages.Patchable](
 	path, pathErr := readObjectPath(patchSection, segments[ownerSegments:])
 	changes, bodyErr := ocpi230messages.NewPatch[T](body)
 
-	err := errors.Join(ownerErr, pathErr, bodyErr)
-	if err != nil {
-		return patch[T]{}, err
-	}
-
 	named := target{owner: party, path: path}
 
-	err = match(named, changes)
+	// Without changes, match finds nothing to compare.
+	err := errors.Join(ownerErr, pathErr, bodyErr, match(named, changes))
 	if err != nil {
 		return patch[T]{}, err
 	}

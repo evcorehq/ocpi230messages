@@ -5,6 +5,7 @@ package locations_test
 import (
 	"net/http"
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/evcorehq/ocpi230http"
@@ -173,6 +174,24 @@ func TestParseReceiver_PatchMustMatchTheURL(t *testing.T) {
 	)
 	if err != nil {
 		t.Errorf("an id that is null: %v", err)
+	}
+}
+
+func TestParseReceiver_ComparesTheOtherIdentifiersOfAPatch(t *testing.T) {
+	t.Parallel()
+
+	got, err := locations.ParseReceiver(
+		http.MethodPatch, "/BE//LOC2", []byte(locationPatchJSON),
+	)
+	checkRefused(t, got, err, types.ErrInvalidValue)
+
+	if !slices.EqualFunc(
+		types.ValidationErrors(err), []string{partyIdName, idName},
+		func(fault *types.ValidationError, field string) bool {
+			return fault.Field == field
+		},
+	) {
+		t.Errorf("got %v, want the faults of the URL and the body", err)
 	}
 }
 
