@@ -8,8 +8,10 @@
 `ocpi230messages` describes the requests of OCPI 2.3.0 Edition 2 in Go: their
 method, URL, parameters and body, and PATCH.
 
-> **Status:** in development, before v1.0.0. The packages of the modules come
-> next. [CHANGELOG.md](CHANGELOG.md) lists each change.
+> **Status:** in development, before v1.0.0. The package
+> [locations](locations/README.md) builds the requests of the Sender Interface
+> of the Locations module. The other requests come next.
+> [CHANGELOG.md](CHANGELOG.md) lists each change.
 
 ## Overview
 
@@ -33,12 +35,12 @@ has the same text on one page.
 
 ## Dependencies
 
-The library uses the first one now, and will use the second one:
+The library uses two modules:
 
 | Module | Reason |
 | --- | --- |
 | [ocpi230types](https://github.com/evcorehq/ocpi230types) | The objects and the types of the parameters. Its errors are the errors of this library |
-| [ocpi230http](https://github.com/evcorehq/ocpi230http) | The JSON of the objects, and the parameters of a page |
+| [ocpi230http](https://github.com/evcorehq/ocpi230http) | The parameters of a page, and later the JSON of the objects |
 
 ## Documentation
 
