@@ -14,6 +14,8 @@ with the section names of Conventional Changelog. The project follows
   preferences, and `ParseSender`, which reads them. A list needs `date_from`.
 - `sessions`: GET and PUT of the Receiver Interface, and `ParseReceiver`, which
   reads them and checks that the body has the identifiers of the URL.
+- `Patch` also changes a Session. `Apply` adds the `charging_periods` of the
+  patch to the existing ones, as the spec says.
 
 ## [v0.1.0] - 2026-12-30
 

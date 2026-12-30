@@ -18,7 +18,11 @@ const (
 	invalidJSON = "%w: %w"
 
 	lastUpdatedName = "last_updated"
-	patchSection    = "Transport and format, PATCH"
+	periodsName     = "charging_periods"
+	// bracket is the length of the "[" or the "]" of a JSON array.
+	bracket      = 1
+	noValues     = 0
+	patchSection = "Transport and format, PATCH"
 	// lastUpdatedSection is the same in each module that has a PATCH.
 	lastUpdatedSection = "Receiver Interface, PATCH Method"
 )
@@ -29,7 +33,7 @@ var errNotUTF8 = errors.New("the text is not valid UTF-8")
 
 // Patchable lists the classes that a [Patch] can change.
 type Patchable interface {
-	types.Location | types.EVSE | types.Connector
+	types.Location | types.EVSE | types.Connector | types.Session
 }
 
 // Patch is the body of a PATCH request: the fields of an object T that change.
@@ -120,6 +124,11 @@ func (p Patch[T]) Nulls() []string {
 // A field of the patch replaces the whole field of the object, also when it is
 // a list or an object. The spec defines no way to change a part of one.
 //
+// The charging_periods of a Session are the exception: "this SHALL be processed
+// as a request to add all the ChargingPeriod objects to the existing Session
+// object". An empty list changes nothing. So do not apply the same patch twice:
+// the second time adds the same periods again.
+//
 // It returns the errors of [ocpi230http.Encode] for stored, and those of
 // [ocpi230http.Decode] for the result.
 func (p Patch[T]) Apply(stored T) (ocpi230http.Decoded[T], error) {
@@ -135,10 +144,16 @@ func (p Patch[T]) Apply(stored T) (ocpi230http.Decoded[T], error) {
 		return ocpi230http.Decoded[T]{}, err
 	}
 
+	periods := fields[periodsName]
+
 	for name, value := range p.fields {
 		if string(value) != request.Null {
 			fields[name] = value
 		}
+	}
+
+	if isSession[T]() {
+		fields[periodsName] = joinLists(periods, p.Field(periodsName))
 	}
 
 	merged, err := writeFields(fields)
@@ -147,6 +162,40 @@ func (p Patch[T]) Apply(stored T) (ocpi230http.Decoded[T], error) {
 	}
 
 	return ocpi230http.Decode[T](merged)
+}
+
+// isSession reports whether T is a Session.
+func isSession[T Patchable]() bool {
+	var object T
+
+	_, found := any(object).(types.Session)
+
+	return found
+}
+
+// joinLists returns the JSON array with the values of stored and then those of
+// added. Each one can be nil, for no values. If added is not an array, it
+// returns added, and the check of the whole object refuses it.
+func joinLists(stored, added json.RawMessage) json.RawMessage {
+	var first, second []json.RawMessage
+
+	if added == nil {
+		return stored
+	}
+
+	switch {
+	case json.Unmarshal(added, &second) != nil:
+		return added
+	case len(second) == noValues:
+		return stored
+	case json.Unmarshal(stored, &first) != nil, len(first) == noValues:
+		return added
+	default:
+		// Without the "]" of stored and the "[" of added.
+		return slices.Concat(
+			stored[:len(stored)-bracket], []byte(","), added[bracket:],
+		)
+	}
 }
 
 // readFields returns the fields of the JSON object in body.
