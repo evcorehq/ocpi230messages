@@ -283,12 +283,7 @@ func TestParseSender_RefusesOtherRequests(t *testing.T) {
 		{http.MethodPut, preferencesPath, ocpi230http.ErrInvalidJSON},
 	} {
 		got, err := sessions.ParseSender(test.method, test.path, nil, nil)
-		if got != nil || !errors.Is(err, test.want) {
-			t.Errorf(
-				"%s %q: got %v, %v, want %v",
-				test.method, test.path, got, err, test.want,
-			)
-		}
+		checkRefused(t, got, err, test.want)
 	}
 }
 
@@ -310,21 +305,29 @@ func FuzzParseSender(f *testing.F) {
 		if err == nil {
 			checkRoundTrip(t, got, address)
 		} else {
-			checkRefused(t, got, err)
+			checkRefused(t, got, err, parseErrors()...)
 		}
 	})
 }
 
-// checkRefused checks that there is no request, and that err is an error that
-// ParseSender lists.
-func checkRefused(t *testing.T, got sessions.Request, err error) {
-	t.Helper()
-
-	if got != nil || !slices.ContainsFunc([]error{
+// parseErrors returns the errors that ParseSender and ParseReceiver list.
+func parseErrors() []error {
+	return []error{
 		ocpi230messages.ErrUnknownRequest, ocpi230messages.ErrMethodNotAllowed,
 		types.ErrEmptyValue, types.ErrInvalidValue, ocpi230http.ErrInvalidJSON,
-	}, func(kind error) bool { return errors.Is(err, kind) }) {
-		t.Errorf("got %v with the error %v", got, err)
+	}
+}
+
+// checkRefused checks that there is no request, and that err is one of kinds.
+func checkRefused(
+	t *testing.T, got sessions.Request, err error, kinds ...error,
+) {
+	t.Helper()
+
+	if got != nil || !slices.ContainsFunc(
+		kinds, func(kind error) bool { return errors.Is(err, kind) },
+	) {
+		t.Errorf("got %v with the error %v, want %v", got, err, kinds)
 	}
 }
 

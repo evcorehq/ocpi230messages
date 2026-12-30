@@ -1,0 +1,184 @@
+//go:build !functional && !integration
+
+package sessions_test
+
+import (
+	"encoding/json"
+	"net/http"
+	"reflect"
+	"strings"
+	"testing"
+
+	"github.com/evcorehq/ocpi230http"
+	"github.com/evcorehq/ocpi230messages"
+	"github.com/evcorehq/ocpi230messages/sessions"
+	types "github.com/evcorehq/ocpi230types"
+)
+
+const (
+	sessionPath = "/NL/STK/101"
+	sessionJSON = `{"country_code":"NL","party_id":"STK","id":"101",` +
+		`"start_date_time":"2020-03-09T10:17:09Z","kwh":0,"cdr_token":{` +
+		`"country_code":"NL","party_id":"TST","uid":"123abc","type":"RFID",` +
+		`"contract_id":"NL-TST-C12345678-S"},"auth_method":"WHITELIST",` +
+		`"location_id":"LOC1","evse_uid":"3256","connector_id":"1",` +
+		`"currency":"EUR","status":"PENDING",` +
+		`"last_updated":"2020-03-09T10:17:09Z"}`
+
+	countryCodeName = "country_code"
+	partyIdName     = "party_id"
+	idName          = "id"
+
+	once       = 1
+	wantFormat = "got %v, %v, want %v"
+)
+
+// newSession returns the Session in sessionJSON.
+func newSession(tb testing.TB) types.Session {
+	tb.Helper()
+
+	return must[ocpi230http.Decoded[types.Session]](tb)(
+		ocpi230http.Decode[types.Session](json.RawMessage(sessionJSON)),
+	).Value
+}
+
+func TestGetSession_RoundTrips(t *testing.T) {
+	t.Parallel()
+
+	sent := must[sessions.GetSession](t)(sessions.NewGetSession(
+		sessions.GetSessionFields{
+			CountryCode: newSession(t).CountryCode(),
+			PartyId:     newSession(t).PartyId(), SessionId: newId(t, "101"),
+		},
+	))
+	checkRequest(t, sent, http.MethodGet, sessionPath, "")
+
+	if sent.CountryCode().Value() != "NL" || sent.PartyId().Value() != "STK" ||
+		sent.SessionId().Value() != "101" {
+		t.Errorf("got %v", sent)
+	}
+
+	got, err := sessions.ParseReceiver(http.MethodGet, sessionPath, nil)
+	if err != nil || !reflect.DeepEqual(got, sent) {
+		t.Errorf(wantFormat, got, err, sent)
+	}
+}
+
+func TestReceiver_NeedsEachParameter(t *testing.T) {
+	t.Parallel()
+
+	var fields sessions.GetSessionFields
+
+	names := []string{countryCodeName, partyIdName, sessionIdName}
+
+	_, err := sessions.NewGetSession(fields)
+	checkFaults(t, err, types.ErrEmptyValue, names...)
+
+	_, err = sessions.NewPutSession(types.Session{})
+	checkFaults(t, err, types.ErrEmptyValue, names...)
+
+	_, err = sessions.ParseReceiver(http.MethodGet, "///", nil)
+	checkFaults(t, err, types.ErrEmptyValue, names...)
+}
+
+func TestPutSession_RoundTrips(t *testing.T) {
+	t.Parallel()
+
+	sent := must[sessions.PutSession](t)(
+		sessions.NewPutSession(newSession(t)),
+	)
+	checkRequest(t, sent, http.MethodPut, sessionPath, sessionJSON)
+
+	got, err := sessions.ParseReceiver(
+		http.MethodPut, sessionPath, []byte(sessionJSON),
+	)
+	if err != nil || !reflect.DeepEqual(got, sent) {
+		t.Errorf(wantFormat, got, err, sent)
+	}
+}
+
+func TestPutSession_KeepsTheReceivedBody(t *testing.T) {
+	t.Parallel()
+
+	body := strings.Replace(sessionJSON, `{`, `{ "vendor": 1, `, once)
+
+	// The case of an identifier makes no difference.
+	received := must[sessions.Request](t)(sessions.ParseReceiver(
+		http.MethodPut, "/nl/stk/101", []byte(body),
+	))
+	checkRequest(t, received, http.MethodPut, "/nl/stk/101", body)
+
+	got, isPut := received.(sessions.PutSession)
+	if !isPut || !reflect.DeepEqual(got.Session(), newSession(t)) ||
+		got.Unknown() == nil {
+		t.Errorf("got %v", received)
+	}
+}
+
+func TestPutSession_RefusesAnotherObject(t *testing.T) {
+	t.Parallel()
+
+	for path, names := range map[string][]string{
+		"/BE/BEC/1":    {countryCodeName, partyIdName, idName},
+		"/NL/STK/1":    {idName},
+		"/NLD/STK/101": {countryCodeName},
+	} {
+		_, err := sessions.ParseReceiver(
+			http.MethodPut, path, []byte(sessionJSON),
+		)
+		checkFaults(t, err, types.ErrInvalidValue, names...)
+	}
+}
+
+func TestParseReceiver_RefusesOtherRequests(t *testing.T) {
+	t.Parallel()
+
+	for _, test := range []struct {
+		method, path string
+		want         error
+	}{
+		{http.MethodGet, "/NL/STK", ocpi230messages.ErrUnknownRequest},
+		{
+			http.MethodPut, sessionPath + "/charging_periods",
+			ocpi230messages.ErrUnknownRequest,
+		},
+		{http.MethodPost, sessionPath, ocpi230messages.ErrMethodNotAllowed},
+		{http.MethodDelete, sessionPath, ocpi230messages.ErrMethodNotAllowed},
+		{http.MethodPut, sessionPath, ocpi230http.ErrInvalidJSON},
+	} {
+		got, err := sessions.ParseReceiver(test.method, test.path, nil)
+		checkRefused(t, got, err, test.want)
+	}
+}
+
+func FuzzParseReceiver(f *testing.F) {
+	f.Add(http.MethodGet, sessionPath, "")
+	f.Add(http.MethodGet, "/NL/STK/..", "")
+	f.Add(http.MethodPut, sessionPath, sessionJSON)
+
+	address := must[types.URL](f)(types.NewURL(endpoint))
+
+	f.Fuzz(func(t *testing.T, method, path, body string) {
+		got, err := sessions.ParseReceiver(method, path, []byte(body))
+		if err != nil {
+			checkRefused(t, got, err, parseErrors()...)
+
+			return
+		}
+
+		text, err := got.URL(address)
+		if err != nil {
+			// "." and ".." can be read, but not sent.
+			checkRefused(t, nil, err, types.ErrInvalidValue)
+
+			return
+		}
+
+		again, err := sessions.ParseReceiver(
+			method, strings.TrimPrefix(text, endpoint), got.Body(),
+		)
+		if err != nil || !reflect.DeepEqual(again, got) {
+			t.Errorf(wantFormat, again, err, got)
+		}
+	})
+}

@@ -12,6 +12,8 @@ with the section names of Conventional Changelog. The project follows
 
 - `sessions`: the requests of the Sender Interface, GET list and PUT charging
   preferences, and `ParseSender`, which reads them. A list needs `date_from`.
+- `sessions`: GET and PUT of the Receiver Interface, and `ParseReceiver`, which
+  reads them and checks that the body has the identifiers of the URL.
 
 ## [v0.1.0] - 2026-12-30
 

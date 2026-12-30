@@ -29,5 +29,7 @@ type Request interface {
 
 var (
 	_ Request = (*GetList)(nil)
+	_ Request = (*GetSession)(nil)
 	_ Request = (*PutChargingPreferences)(nil)
+	_ Request = (*PutSession)(nil)
 )
