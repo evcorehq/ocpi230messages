@@ -8,19 +8,63 @@ import (
 )
 
 const (
+	countryCodeName = "country_code"
+	partyIdName     = "party_id"
 	locationIdName  = "location_id"
 	evseUidName     = "evse_uid"
 	connectorIdName = "connector_id"
 
+	ciString2Type  = "CiString(2)"
+	ciString3Type  = "CiString(3)"
 	ciString36Type = "CiString(36)"
 
 	getObjectSection = "Locations, GET Object: Request Parameters"
+	getOwnedSection  = "Locations, Receiver Interface, GET Method"
 
-	// noSegments and connectorSegments are the numbers of segments in the path
-	// of a list and in the longest path, that of a Connector.
+	countryCodeSegment = 0
+	partyIdSegment     = 1
+	// ownerSegments is the number of segments that name the owner.
+	ownerSegments = 2
+	// noSegments, locationSegments and connectorSegments are the numbers of
+	// segments after the owner in the path of a list, of a Location and of a
+	// Connector, the longest path.
 	noSegments        = 0
+	locationSegments  = 1
 	connectorSegments = 3
 )
+
+// owner is the party that owns a Client Owned Object.
+type owner struct {
+	countryCode types.CiString2
+	partyId     types.CiString3
+}
+
+// parameters returns the segments that name the owner.
+func (o owner) parameters() []request.Parameter {
+	return []request.Parameter{
+		{
+			Name: countryCodeName, Type: ciString2Type,
+			Value: o.countryCode.Value(),
+		},
+		{Name: partyIdName, Type: ciString3Type, Value: o.partyId.Value()},
+	}
+}
+
+// readOwner returns the owner in the first segments, which are at least
+// ownerSegments.
+func readOwner(section string, segments []string) (owner, error) {
+	countryCode, countryErr := request.Read(section, request.Parameter{
+		Name: countryCodeName, Type: ciString2Type,
+		Value: segments[countryCodeSegment],
+	}, types.NewCiString2)
+	partyId, partyErr := request.Read(section, request.Parameter{
+		Name: partyIdName, Type: ciString3Type,
+		Value: segments[partyIdSegment],
+	}, types.NewCiString3)
+
+	return owner{countryCode: countryCode, partyId: partyId},
+		errors.Join(countryErr, partyErr)
+}
 
 // objectPath names a Location, an EVSE or a Connector.
 type objectPath struct {

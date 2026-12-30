@@ -224,8 +224,8 @@ the same commands. Run `make check` before pushing.
 - Levels: unit and functional tests. The copies of the spec in
   `testdata/spec` are for the functional tests. The
   [plan](plans/messages-library.md) lists them.
-- Fuzz targets: `FuzzParseSender`, `FuzzRead` and `FuzzURL`. Each parser of a
-  path, of a query or of a body owes one.
+- Fuzz targets: `FuzzParseReceiver`, `FuzzParseSender`, `FuzzRead` and
+  `FuzzURL`. Each parser of a path, of a query or of a body owes one.
 - Named hot paths: none yet. The [plan](plans/messages-library.md#speed) names
   two.
 - Database: none, so no `testdb` and no obligations registry.

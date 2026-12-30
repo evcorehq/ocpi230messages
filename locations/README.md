@@ -7,8 +7,8 @@ import "github.com/evcorehq/ocpi230messages/locations"
 Package locations has the requests of the Locations module of OCPI 2.3.0 Edition
 2: their method, URL and parameters.
 
-The package is in development. It has the Sender Interface now. The Receiver
-Interface comes next.
+The package is in development. It has the GET requests now. PUT and PATCH come
+next.
 
 The package reference also explains:
 
@@ -43,6 +43,14 @@ Output:
 GET https://www.server.com/ocpi/2.3.0/locations/LOC1 <nil>
 ```
 
+## GetClientOwnedObjectFields
+
+| Field | Type | What it holds |
+| --- | --- | --- |
+| `GetObjectFields` | `GetObjectFields` | GetObjectFields holds the parameters that name the object. |
+| `CountryCode` | `types.CiString2` | CountryCode is country_code, required: "Country code of the CPO requesting data from the eMSP system." |
+| `PartyId` | `types.CiString3` | PartyId is party_id, required: "Party ID (Provider ID) of the CPO requesting data from the eMSP system." |
+
 ## GetObjectFields
 
 | Field | Type | What it holds |
@@ -55,12 +63,16 @@ GET https://www.server.com/ocpi/2.3.0/locations/LOC1 <nil>
 
 | Name | What it is |
 | --- | --- |
+| [`GetClientOwnedObject`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#GetClientOwnedObject) | GetClientOwnedObject is the request of a CPO for its own Location, EVSE or Connector, "as it is stored in the eMSP system", on the Receiver Interface. |
+| [`NewGetClientOwnedObject`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#NewGetClientOwnedObject) | NewGetClientOwnedObject creates a GetClientOwnedObject. |
+| [`GetClientOwnedObjectFields`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#GetClientOwnedObjectFields) | GetClientOwnedObjectFields holds the fields of a GetClientOwnedObject. |
 | [`GetList`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#GetList) | GetList is the request for a page of the Locations of a CPO, on the Sender Interface. |
 | [`NewGetList`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#NewGetList) | NewGetList creates a GetList. |
 | [`GetObject`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#GetObject) | GetObject is the request for one Location, EVSE or Connector of a CPO, on the Sender Interface. |
 | [`NewGetObject`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#NewGetObject) | NewGetObject creates a GetObject. |
 | [`GetObjectFields`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#GetObjectFields) | GetObjectFields holds the fields of a GetObject. |
 | [`Request`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#Request) | Request is a request of the Locations module. |
+| [`ParseReceiver`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#ParseReceiver) | ParseReceiver reads a request to the Receiver Interface: a GetClientOwnedObject. |
 | [`ParseSender`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#ParseSender) | ParseSender reads a request to the Sender Interface: a GetList or a GetObject. |
 
 The full reference is on [pkg.go.dev](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations).

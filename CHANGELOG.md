@@ -12,6 +12,8 @@ with the section names of Conventional Changelog. The project follows
 
 - `locations`: the requests of the Sender Interface, GET list and GET object.
 - `locations.ParseSender` reads the requests of the Sender Interface.
+- `locations`: the GET of the Receiver Interface, and `ParseReceiver`, which
+  reads it.
 - `ErrUnknownRequest` and `ErrMethodNotAllowed`, for a path or a method that an
   interface does not define.
 

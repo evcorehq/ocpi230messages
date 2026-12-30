@@ -2,8 +2,10 @@ package locations
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/url"
+	"slices"
 
 	"github.com/evcorehq/ocpi230http"
 	"github.com/evcorehq/ocpi230messages/internal/request"
@@ -100,4 +102,66 @@ func (g GetObject) ConnectorId() *types.CiString36 {
 // URL returns the URL of the request. See [Request].
 func (g GetObject) URL(endpoint types.URL) (string, error) {
 	return request.URL(endpoint, g.path.parameters(), nil)
+}
+
+// GetClientOwnedObjectFields holds the fields of a [GetClientOwnedObject].
+type GetClientOwnedObjectFields struct {
+	// GetObjectFields holds the parameters that name the object.
+	GetObjectFields
+
+	// CountryCode is country_code, required: "Country code of the CPO
+	// requesting data from the eMSP system."
+	CountryCode types.CiString2
+	// PartyId is party_id, required: "Party ID (Provider ID) of the CPO
+	// requesting data from the eMSP system."
+	PartyId types.CiString3
+}
+
+// GetClientOwnedObject is the request of a CPO for its own Location, EVSE or
+// Connector, "as it is stored in the eMSP system", on the Receiver Interface.
+//
+// Spec: OCPI 2.3.0 Edition 2, Locations, Receiver Interface, GET Method.
+type GetClientOwnedObject struct {
+	GetObject
+
+	owner owner
+}
+
+// NewGetClientOwnedObject creates a [GetClientOwnedObject]. It returns the
+// errors of [NewGetObject], also for the country code and the party ID.
+func NewGetClientOwnedObject(
+	fields GetClientOwnedObjectFields,
+) (GetClientOwnedObject, error) {
+	party := owner{countryCode: fields.CountryCode, partyId: fields.PartyId}
+	path, pathErr := newObjectPath(
+		getOwnedSection, fields.LocationId, fields.EvseUid, fields.ConnectorId,
+	)
+
+	err := errors.Join(
+		request.Require(getOwnedSection, party.parameters()...), pathErr,
+	)
+	if err != nil {
+		return GetClientOwnedObject{}, err
+	}
+
+	return GetClientOwnedObject{
+		GetObject: GetObject{get: get{}, path: path}, owner: party,
+	}, nil
+}
+
+// CountryCode returns the parameter country_code.
+func (g GetClientOwnedObject) CountryCode() types.CiString2 {
+	return g.owner.countryCode
+}
+
+// PartyId returns the parameter party_id.
+func (g GetClientOwnedObject) PartyId() types.CiString3 {
+	return g.owner.partyId
+}
+
+// URL returns the URL of the request. See [Request].
+func (g GetClientOwnedObject) URL(endpoint types.URL) (string, error) {
+	return request.URL(endpoint, slices.Concat(
+		g.owner.parameters(), g.path.parameters(),
+	), nil)
 }

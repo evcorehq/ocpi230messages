@@ -31,4 +31,5 @@ type Request interface {
 var (
 	_ Request = (*GetList)(nil)
 	_ Request = (*GetObject)(nil)
+	_ Request = (*GetClientOwnedObject)(nil)
 )
