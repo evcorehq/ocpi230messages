@@ -14,8 +14,8 @@ import (
 // put is a PUT request with the object T, the part that every PUT request
 // shares.
 type put[T ocpi230http.Object] struct {
-	owner  owner
-	path   objectPath
+	target
+
 	object ocpi230http.Decoded[T]
 	body   json.RawMessage
 }
@@ -24,9 +24,9 @@ type put[T ocpi230http.Object] struct {
 func newPut[T ocpi230http.Object](
 	party owner, path objectPath, object T,
 ) (put[T], error) {
-	err := request.Require(putSection, slices.Concat(
-		party.parameters(), path.parameters(),
-	)...)
+	named := target{owner: party, path: path}
+
+	err := request.Require(putSection, named.parameters()...)
 	if err != nil {
 		return put[T]{}, err
 	}
@@ -37,7 +37,7 @@ func newPut[T ocpi230http.Object](
 	}
 
 	return put[T]{
-		owner: party, path: path, body: body,
+		target: named, body: body,
 		object: ocpi230http.Decoded[T]{Value: object, Unknown: nil},
 	}, nil
 }
@@ -45,32 +45,14 @@ func newPut[T ocpi230http.Object](
 // Method returns "PUT".
 func (put[T]) Method() string { return http.MethodPut }
 
-// URL returns the URL of the request. See [Request].
-func (p put[T]) URL(endpoint types.URL) (string, error) {
-	return request.URL(endpoint, slices.Concat(
-		p.owner.parameters(), p.path.parameters(),
-	), nil)
-}
-
 // Body returns the JSON of the object. For a request that was received, it is
 // the JSON as received.
 func (p put[T]) Body() json.RawMessage { return slices.Clone(p.body) }
-
-// CountryCode returns the parameter country_code.
-func (p put[T]) CountryCode() types.CiString2 { return p.owner.countryCode }
-
-// PartyId returns the parameter party_id.
-func (p put[T]) PartyId() types.CiString3 { return p.owner.partyId }
-
-// LocationId returns the parameter location_id.
-func (p put[T]) LocationId() types.CiString36 { return p.path.locationId }
 
 // Unknown returns the fields of a received body that the spec does not name.
 func (p put[T]) Unknown() []ocpi230http.UnknownField {
 	return slices.Clone(p.object.Unknown)
 }
-
-func (put[T]) sealed() {}
 
 // PutLocation is the request of a CPO to store a new Location or to replace
 // one, on the Receiver Interface.
@@ -270,6 +252,7 @@ func readPut[T ocpi230http.Object](
 	}
 
 	return put[T]{
-		owner: party, path: path, object: object, body: slices.Clone(body),
+		target: target{owner: party, path: path},
+		object: object, body: slices.Clone(body),
 	}, nil
 }

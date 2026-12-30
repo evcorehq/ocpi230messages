@@ -35,4 +35,7 @@ var (
 	_ Request = (*PutLocation)(nil)
 	_ Request = (*PutEVSE)(nil)
 	_ Request = (*PutConnector)(nil)
+	_ Request = (*PatchLocation)(nil)
+	_ Request = (*PatchEVSE)(nil)
+	_ Request = (*PatchConnector)(nil)
 )
