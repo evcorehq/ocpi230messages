@@ -3,6 +3,7 @@
 package sessions_test
 
 import (
+	"io/fs"
 	"net/http"
 	"net/url"
 	"os"
@@ -61,6 +62,62 @@ func TestSpecURLs(t *testing.T) {
 		if counts[name] != count {
 			t.Errorf("got %v, want %v", counts, want)
 		}
+	}
+}
+
+// TestSpecPatches reads the example of each PATCH, with its body, and builds
+// the same URL and body again.
+func TestSpecPatches(t *testing.T) {
+	t.Parallel()
+
+	const (
+		patchExamples = 2
+		fileGroup     = 2
+	)
+
+	spec := os.DirFS("../testdata/spec")
+
+	chapter, err := fs.ReadFile(spec, "mod_sessions.asciidoc")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	examples := regexp.MustCompile(`PATCH (https://\S+)\s+include::(\S+)\[]`).
+		FindAllStringSubmatch(string(chapter), allExamples)
+	if len(examples) != patchExamples {
+		t.Errorf("got %d examples, want %d", len(examples), patchExamples)
+	}
+
+	for _, example := range examples {
+		body, err := fs.ReadFile(spec, example[fileGroup])
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		checkPatch(t, example[urlGroup], body)
+	}
+}
+
+// checkPatch checks that the PATCH with the body is the same after it is read.
+func checkPatch(t *testing.T, address string, body []byte) {
+	t.Helper()
+
+	sent, err := url.Parse(address)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	endpoint, path, _ := strings.Cut(address, moduleName)
+
+	got, err := sessions.ParseReceiver(http.MethodPatch, path, body)
+	if err != nil {
+		t.Fatalf("%s: %v", address, err)
+	}
+
+	checkSameURL(t, got, endpoint+moduleName, sent)
+
+	if got.Method() != http.MethodPatch || string(got.Body()) != string(body) {
+		t.Errorf("got %s, %s", got.Method(), got.Body())
 	}
 }
 

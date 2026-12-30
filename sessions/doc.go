@@ -1,9 +1,6 @@
 // Package sessions has the requests of the Sessions module of OCPI 2.3.0
 // Edition 2: their method, URL, parameters and body.
 //
-// The package is in development. It has the requests of the Sender Interface,
-// and GET and PUT of the Receiver Interface.
-//
 // # Sending
 //
 // Create a request, for example with [NewPutChargingPreferences]. Its URL
@@ -17,6 +14,12 @@
 // one to the Receiver Interface. They return one of the types of this package,
 // so use a type switch. ParseReceiver also checks that the Session in the body
 // is the one that the URL names.
+//
+// # PATCH
+//
+// The Patch method of a [PatchSession] returns the fields that change, and its
+// Apply method puts them on the stored Session. The charging_periods are added
+// to the existing ones.
 //
 // # The list needs date_from
 //

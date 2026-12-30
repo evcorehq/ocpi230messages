@@ -67,8 +67,8 @@ func ParseSender(
 	}
 }
 
-// ParseReceiver reads a request to the Receiver Interface: a [GetSession] or a
-// [PutSession].
+// ParseReceiver reads a request to the Receiver Interface: a [GetSession], a
+// [PutSession] or a [PatchSession].
 //
 // The path is the escaped part of the URL after the endpoint URL, as in
 // url.URL.EscapedPath, with or without a "/" in front. A GET request has no
@@ -77,13 +77,15 @@ func ParseSender(
 // It returns an error that wraps:
 //   - [ocpi230messages.ErrUnknownRequest] if the path does not have three
 //     segments.
-//   - [ocpi230messages.ErrMethodNotAllowed] if the method is not GET or PUT.
+//   - [ocpi230messages.ErrMethodNotAllowed] if the method is not GET, PUT or
+//     PATCH.
 //   - [ocpi230http.ErrInvalidJSON] if the body is not valid JSON.
 //
 // For any other fault it returns an error that joins one
 // *types.ValidationError for each parameter and field that is wrong. A
 // country_code, a party_id or an id in the body that is not the same as in the
-// URL is wrong. The case makes no difference.
+// URL is wrong. The case makes no difference. The other fields of a PATCH are
+// not checked here: Apply does that.
 //
 // Spec: OCPI 2.3.0 Edition 2, Sessions, Receiver Interface.
 //
@@ -103,6 +105,10 @@ func ParseReceiver(
 		return resultOf(GetSession{target: named}, err)
 	case http.MethodPut:
 		found, err := readPutSession(segments, body)
+
+		return resultOf(found, err)
+	case http.MethodPatch:
+		found, err := readPatchSession(segments, body)
 
 		return resultOf(found, err)
 	default:

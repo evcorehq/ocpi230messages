@@ -15,6 +15,9 @@ import (
 const (
 	getSection = "Sessions, Receiver Interface, GET Method"
 	putSection = "Sessions, Receiver Interface, PUT Method"
+
+	idName         = "id"
+	ciString36Type = "CiString(36)"
 )
 
 // target is the Session that a request to the Receiver Interface names.
@@ -173,7 +176,7 @@ func (t target) match(session types.Session) error {
 	return errors.Join(
 		t.owner.Match(putSection, inBody.owner),
 		request.Match(
-			"id", "CiString(36)", putSection, t.sessionId, inBody.sessionId,
+			idName, ciString36Type, putSection, t.sessionId, inBody.sessionId,
 		),
 	)
 }

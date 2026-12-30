@@ -155,6 +155,7 @@ func FuzzParseReceiver(f *testing.F) {
 	f.Add(http.MethodGet, sessionPath, "")
 	f.Add(http.MethodGet, "/NL/STK/..", "")
 	f.Add(http.MethodPut, sessionPath, sessionJSON)
+	f.Add(http.MethodPatch, sessionPath, patchJSON)
 
 	address := must[types.URL](f)(types.NewURL(endpoint))
 

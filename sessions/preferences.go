@@ -102,7 +102,7 @@ func (PutChargingPreferences) sealed() {}
 // sessionParameter returns the parameter session_id.
 func sessionParameter(value string) request.Parameter {
 	return request.Parameter{
-		Name: sessionIdName, Type: "CiString(36)", Value: value,
+		Name: sessionIdName, Type: ciString36Type, Value: value,
 	}
 }
 
