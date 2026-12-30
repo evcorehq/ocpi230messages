@@ -8,8 +8,8 @@
 `ocpi230messages` describes the requests of OCPI 2.3.0 Edition 2 in Go: their
 method, URL, parameters and body, and PATCH.
 
-> **Status:** in development, before v1.0.0. The library has no code yet.
-> [CHANGELOG.md](CHANGELOG.md) lists each change.
+> **Status:** in development, before v1.0.0. The packages of the modules come
+> next. [CHANGELOG.md](CHANGELOG.md) lists each change.
 
 ## Overview
 
@@ -33,7 +33,7 @@ has the same text on one page.
 
 ## Dependencies
 
-None yet. The library will use these two:
+The library uses the first one now, and will use the second one:
 
 | Module | Reason |
 | --- | --- |

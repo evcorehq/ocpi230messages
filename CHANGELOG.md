@@ -14,5 +14,6 @@ with the section names of Conventional Changelog. The project follows
 
 ### Build System
 
+- The shared code that builds and reads the URL of a request.
 - The shared Go tooling, the testing policy and the workflows of the OCPI
   engine.
