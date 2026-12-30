@@ -247,7 +247,9 @@ func throughURL(
 		t.Fatalf("got the segments %q", segments)
 	}
 
-	return request.Read(section, idOf(segments[firstSegment]), types.NewCiString36)
+	return request.Read(
+		section, idOf(segments[firstSegment]), types.NewCiString36,
+	)
 }
 
 // FuzzRead checks that Read never fails with another error than a
