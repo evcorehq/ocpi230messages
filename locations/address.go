@@ -13,6 +13,8 @@ const (
 	locationIdName  = "location_id"
 	evseUidName     = "evse_uid"
 	connectorIdName = "connector_id"
+	idName          = "id"
+	uidName         = "uid"
 
 	ciString2Type  = "CiString(2)"
 	ciString3Type  = "CiString(3)"
@@ -20,16 +22,18 @@ const (
 
 	getObjectSection = "Locations, GET Object: Request Parameters"
 	getOwnedSection  = "Locations, Receiver Interface, GET Method"
+	putSection       = "Locations, Receiver Interface, PUT Method"
 
 	countryCodeSegment = 0
 	partyIdSegment     = 1
 	// ownerSegments is the number of segments that name the owner.
 	ownerSegments = 2
-	// noSegments, locationSegments and connectorSegments are the numbers of
-	// segments after the owner in the path of a list, of a Location and of a
-	// Connector, the longest path.
-	noSegments        = 0
+	// noSegments is the number of segments of the path of a list.
+	noSegments = 0
+	// locationSegments, evseSegments and connectorSegments are the numbers of
+	// segments after the owner that name each object.
 	locationSegments  = 1
+	evseSegments      = 2
 	connectorSegments = 3
 )
 

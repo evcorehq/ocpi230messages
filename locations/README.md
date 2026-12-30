@@ -5,15 +5,15 @@ import "github.com/evcorehq/ocpi230messages/locations"
 ```
 
 Package locations has the requests of the Locations module of OCPI 2.3.0 Edition
-2: their method, URL and parameters.
+2: their method, URL, parameters and body.
 
-The package is in development. It has the GET requests now. PUT and PATCH come
-next.
+The package is in development. PATCH comes next.
 
 The package reference also explains:
 
 - [Sending](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#hdr-Sending)
 - [Receiving](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#hdr-Receiving)
+- [Parents](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#hdr-Parents)
 - [Errors](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#hdr-Errors)
 
 ## Example
@@ -59,6 +59,25 @@ GET https://www.server.com/ocpi/2.3.0/locations/LOC1 <nil>
 | `EvseUid` | `*types.CiString36` | EvseUid is evse_uid: "Evse.uid, required when requesting an EVSE or Connector object." |
 | `ConnectorId` | `*types.CiString36` | ConnectorId is connector_id: "Connector.id, required when requesting a Connector object." |
 
+## PutConnectorFields
+
+| Field | Type | What it holds |
+| --- | --- | --- |
+| `CountryCode` | `types.CiString2` | CountryCode is country_code: "Country code of the CPO requesting this PUT to the eMSP system." |
+| `PartyId` | `types.CiString3` | PartyId is party_id: "Party ID (Provider ID) of the CPO requesting this PUT to the eMSP system." |
+| `LocationId` | `types.CiString36` | LocationId is location_id: the Location "of which an EVSE or Connector object is pushed." |
+| `EvseUid` | `types.CiString36` | EvseUid is evse_uid: "Evse.uid, required when an EVSE or Connector object is pushed." |
+| `Connector` | `types.Connector` | Connector is the "New Connector object, or Connector object to replace." Its id is the parameter connector_id. |
+
+## PutEVSEFields
+
+| Field | Type | What it holds |
+| --- | --- | --- |
+| `CountryCode` | `types.CiString2` | CountryCode is country_code: "Country code of the CPO requesting this PUT to the eMSP system." |
+| `PartyId` | `types.CiString3` | PartyId is party_id: "Party ID (Provider ID) of the CPO requesting this PUT to the eMSP system." |
+| `LocationId` | `types.CiString36` | LocationId is location_id: the Location "of which an EVSE or Connector object is pushed." |
+| `EVSE` | `types.EVSE` | EVSE is the "New EVSE object, or EVSE object to replace." Its uid is the parameter evse_uid. |
+
 ## Reference
 
 | Name | What it is |
@@ -71,8 +90,16 @@ GET https://www.server.com/ocpi/2.3.0/locations/LOC1 <nil>
 | [`GetObject`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#GetObject) | GetObject is the request for one Location, EVSE or Connector of a CPO, on the Sender Interface. |
 | [`NewGetObject`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#NewGetObject) | NewGetObject creates a GetObject. |
 | [`GetObjectFields`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#GetObjectFields) | GetObjectFields holds the fields of a GetObject. |
+| [`PutConnector`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#PutConnector) | PutConnector is the request of a CPO to store a new Connector or to replace one, on the Receiver Interface. |
+| [`NewPutConnector`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#NewPutConnector) | NewPutConnector creates a PutConnector. |
+| [`PutConnectorFields`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#PutConnectorFields) | PutConnectorFields holds the fields of a PutConnector. |
+| [`PutEVSE`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#PutEVSE) | PutEVSE is the request of a CPO to store a new EVSE or to replace one, on the Receiver Interface. |
+| [`NewPutEVSE`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#NewPutEVSE) | NewPutEVSE creates a PutEVSE. |
+| [`PutEVSEFields`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#PutEVSEFields) | PutEVSEFields holds the fields of a PutEVSE. |
+| [`PutLocation`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#PutLocation) | PutLocation is the request of a CPO to store a new Location or to replace one, on the Receiver Interface. |
+| [`NewPutLocation`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#NewPutLocation) | NewPutLocation creates a PutLocation. |
 | [`Request`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#Request) | Request is a request of the Locations module. |
-| [`ParseReceiver`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#ParseReceiver) | ParseReceiver reads a request to the Receiver Interface: a GetClientOwnedObject. |
+| [`ParseReceiver`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#ParseReceiver) | ParseReceiver reads a request to the Receiver Interface: a GetClientOwnedObject, a PutLocation, a PutEVSE or a PutConnector. |
 | [`ParseSender`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations#ParseSender) | ParseSender reads a request to the Sender Interface: a GetList or a GetObject. |
 
 The full reference is on [pkg.go.dev](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/locations).

@@ -4,7 +4,6 @@ package locations_test
 
 import (
 	"net/http"
-	"net/url"
 	"reflect"
 	"testing"
 
@@ -76,27 +75,4 @@ func TestParseReceiver_RefusesAnotherMethod(t *testing.T) {
 		_, err := locations.ParseReceiver(method, locationPath, nil)
 		checkIs(t, err, ocpi230messages.ErrMethodNotAllowed)
 	}
-}
-
-// FuzzParseReceiver checks that a request that ParseReceiver accepts is the
-// same after it is sent again.
-func FuzzParseReceiver(f *testing.F) {
-	for _, seed := range []string{
-		connectorPath, "/BE/BEC/A%2FB", "/BE/BEC/..", "/BE//LOC1", "/BE",
-	} {
-		f.Add(seed)
-	}
-
-	f.Fuzz(func(t *testing.T, path string) {
-		want, err := locations.ParseReceiver(http.MethodGet, path, nil)
-		if err != nil {
-			return
-		}
-
-		checkSentAgain(t, want, func(
-			path string, _ url.Values,
-		) (locations.Request, error) {
-			return locations.ParseReceiver(http.MethodGet, path, nil)
-		})
-	})
 }

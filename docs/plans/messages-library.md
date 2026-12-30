@@ -203,7 +203,7 @@ Each task ends with `make check`, the godoc, the README and a line in
 - [x] **2. Spec copies.** The chapters and the examples, in `testdata/spec`,
   unchanged, with the copyright notice.
 - [x] **3. URLs and parameters.** The code that the packages share.
-- [ ] **4. Locations.** GET list, GET object, and the GET and PUT of the Receiver
+- [x] **4. Locations.** GET list, GET object, and the GET and PUT of the Receiver
   Interface.
 - [ ] **5. PATCH.** The shared code, and the PATCH of Location, EVSE and
   Connector.

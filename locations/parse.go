@@ -52,7 +52,7 @@ func ParseSender(method, path string, query url.Values) (Request, error) {
 }
 
 // ParseReceiver reads a request to the Receiver Interface: a
-// [GetClientOwnedObject].
+// [GetClientOwnedObject], a [PutLocation], a [PutEVSE] or a [PutConnector].
 //
 // The path is the escaped part of the URL after the endpoint URL, as in
 // url.URL.EscapedPath, with or without a "/" in front. A GET request has no
@@ -61,17 +61,19 @@ func ParseSender(method, path string, query url.Values) (Request, error) {
 // It returns an error that wraps:
 //   - [ocpi230messages.ErrUnknownRequest] if the path does not have three, four
 //     or five segments.
-//   - [ocpi230messages.ErrMethodNotAllowed] if the method is not GET. PUT and
-//     PATCH come next.
+//   - [ocpi230messages.ErrMethodNotAllowed] if the method is not GET or PUT.
+//   - [ocpi230http.ErrInvalidJSON] if the body is not valid JSON.
 //
 // For any other fault it returns an error that joins one
-// *types.ValidationError for each parameter that is wrong.
+// *types.ValidationError for each parameter and field that is wrong. A
+// country_code, a party_id or an identifier in the body that is not the same as
+// in the URL is wrong. The case makes no difference.
 //
 // Spec: OCPI 2.3.0 Edition 2, Locations, Receiver Interface.
 //
 //nolint:ireturn // The path and the method decide the type.
 func ParseReceiver(
-	method, path string, _ json.RawMessage,
+	method, path string, body json.RawMessage,
 ) (Request, error) {
 	segments := request.Segments(path)
 	objectSegments := len(segments) - ownerSegments
@@ -81,16 +83,49 @@ func ParseReceiver(
 		return nil, ocpi230messages.ErrUnknownRequest
 	}
 
-	if method != http.MethodGet {
+	switch method {
+	case http.MethodGet:
+		return readGetClientOwnedObject(segments)
+	case http.MethodPut:
+		return readPutRequest(objectSegments, segments, body)
+	default:
 		return nil, ocpi230messages.ErrMethodNotAllowed
 	}
+}
 
+// readGetClientOwnedObject reads a GET request to the Receiver Interface.
+//
+//nolint:ireturn // ParseReceiver returns the interface.
+func readGetClientOwnedObject(segments []string) (Request, error) {
 	party, ownerErr := readOwner(getOwnedSection, segments)
-	object, pathErr := readObjectPath(getOwnedSection, segments[ownerSegments:])
+	path, pathErr := readObjectPath(getOwnedSection, segments[ownerSegments:])
 
 	return resultOf(GetClientOwnedObject{
-		GetObject: GetObject{get: get{}, path: object}, owner: party,
+		GetObject: GetObject{get: get{}, path: path}, owner: party,
 	}, errors.Join(ownerErr, pathErr))
+}
+
+// readPutRequest reads a PUT request. The number of segments after the owner
+// decides the class of the object.
+//
+//nolint:ireturn // ParseReceiver returns the interface.
+func readPutRequest(
+	objectSegments int, segments []string, body json.RawMessage,
+) (Request, error) {
+	switch objectSegments {
+	case locationSegments:
+		found, err := readPut(segments, body, matchLocation)
+
+		return resultOf(PutLocation{put: found}, err)
+	case evseSegments:
+		found, err := readPut(segments, body, matchEVSE)
+
+		return resultOf(PutEVSE{put: found}, err)
+	default:
+		found, err := readPut(segments, body, matchConnector)
+
+		return resultOf(PutConnector{put: found}, err)
+	}
 }
 
 // resultOf returns found, or nil if there is an error.
