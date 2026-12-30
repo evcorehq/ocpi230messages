@@ -8,6 +8,8 @@ with the section names of Conventional Changelog. The project follows
 
 ## [Unreleased]
 
+## [v0.1.0] - 2026-12-30
+
 ### Features
 
 - `locations`: the requests of the Sender Interface, GET list and GET object.
@@ -48,3 +50,7 @@ with the section names of Conventional Changelog. The project follows
   field of a body.
 - The shared Go tooling, the testing policy and the workflows of the OCPI
   engine.
+- The module requires `ocpi230http` v0.3.2 and `ocpi230types` v0.3.1.
+
+[Unreleased]: https://github.com/evcorehq/ocpi230messages/compare/v0.1.0...HEAD
+[v0.1.0]: https://github.com/evcorehq/ocpi230messages/releases/tag/v0.1.0
