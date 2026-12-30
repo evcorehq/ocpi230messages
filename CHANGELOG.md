@@ -17,8 +17,8 @@ with the section names of Conventional Changelog. The project follows
 - `locations`: the PUT of a Location, an EVSE and a Connector.
 - `locations.ParseReceiver` reads the PUT requests too. A body that does not
   match its URL is an error.
-- `Patch` holds the fields that a PATCH request changes, and `NewPatch` reads
-  them.
+- `Patch` holds the fields that a PATCH request changes. `Apply` puts them on
+  the stored Location, EVSE or Connector and checks the result as a whole.
 - `ErrUnknownRequest` and `ErrMethodNotAllowed`, for a path or a method that an
   interface does not define.
 
