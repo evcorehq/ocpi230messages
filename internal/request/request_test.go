@@ -340,3 +340,32 @@ func faultOf(segment string) error {
 
 	return types.ErrInvalidValue
 }
+
+func TestReadText_NamesTheField(t *testing.T) {
+	t.Parallel()
+
+	for value, want := range map[string]error{
+		`"LOC1"`:  nil,
+		"":        types.ErrEmptyValue,
+		"null":    types.ErrEmptyValue,
+		"1":       types.ErrInvalidValue,
+		`"é"`:     types.ErrInvalidValue,
+		`["LOC"]`: types.ErrInvalidValue,
+	} {
+		field := request.Field{Name: "id", Type: idType, Value: nil}
+		if value != "" {
+			field.Value = []byte(value)
+		}
+
+		got, err := request.ReadText(section, field, types.NewCiString36)
+		if want == nil {
+			if err != nil || got != newId(t, locationId) {
+				t.Errorf("%s: got %s, %v", value, got, err)
+			}
+
+			continue
+		}
+
+		checkFaults(t, err, want, field.Name)
+	}
+}
