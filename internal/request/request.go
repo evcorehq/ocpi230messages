@@ -146,13 +146,14 @@ func refuseRepeats(endpointQuery string, query url.Values) error {
 
 	for _, name := range slices.Sorted(maps.Keys(query)) {
 		if existing.Has(name) {
-			errs = append(errs, refused(
-				Parameter{
-					Name: name, Type: "query parameter",
-					Value: existing.Get(name),
-				},
-				"the endpoint URL already has this parameter", urlSection,
-			))
+			errs = append(errs, &types.ValidationError{
+				Field:   name,
+				Type:    "query parameter",
+				Value:   existing.Get(name),
+				Rule:    "the endpoint URL already has this parameter",
+				Section: urlSection,
+				Err:     types.ErrInvalidValue,
+			})
 		}
 	}
 
