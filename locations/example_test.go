@@ -111,3 +111,38 @@ func ExampleParseReceiver() {
 	// Output:
 	// GET LOC1 3256
 }
+
+// An eMSP gets the new status of an EVSE, and changes the EVSE that it has
+// stored.
+func ExamplePatchEVSE() {
+	stored, err := ocpi230http.Decode[types.EVSE]([]byte(`{
+		"uid": "3256", "status": "AVAILABLE", "connectors": [{
+			"id": "1", "standard": "IEC_62196_T2", "format": "SOCKET",
+			"power_type": "AC_3_PHASE", "max_voltage": 230,
+			"max_amperage": 32, "last_updated": "2019-06-24T12:39:09Z"
+		}], "last_updated": "2019-06-24T12:39:09Z"
+	}`))
+	if err != nil {
+		fmt.Println(err)
+
+		return
+	}
+
+	request, err := locations.ParseReceiver(
+		http.MethodPatch, "/BE/BEC/LOC1/3256", []byte(
+			`{"status": "CHARGING", "last_updated": "2019-06-24T13:00:00Z"}`,
+		),
+	)
+	if err != nil {
+		fmt.Println(err)
+
+		return
+	}
+
+	if request, ok := request.(locations.PatchEVSE); ok {
+		changed, err := request.Patch().Apply(stored.Value)
+		fmt.Println(request.EvseUid(), changed.Value.Status(), err)
+	}
+	// Output:
+	// 3256 CHARGING <nil>
+}

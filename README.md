@@ -9,9 +9,8 @@
 method, URL, parameters and body, and PATCH.
 
 > **Status:** in development, before v1.0.0. The package
-> [locations](locations/README.md) builds and reads the GET and PUT
-> requests of the Locations module. Reading a PATCH and the other
-> modules come next.
+> [locations](locations/README.md) builds and reads the requests of the
+> Locations module. The other modules come next.
 > [CHANGELOG.md](CHANGELOG.md) lists each change.
 
 ## Overview

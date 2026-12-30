@@ -175,3 +175,26 @@ func matchField[T request.Text[T]](
 
 	return request.Match(field.Name, field.Type, patchSection, inURL, inBody)
 }
+
+// readPatch creates a patch from a request that was received.
+func readPatch[T ocpi230messages.Patchable](
+	segments []string, body json.RawMessage, match matcher[T],
+) (patch[T], error) {
+	party, ownerErr := readOwner(patchSection, segments)
+	path, pathErr := readObjectPath(patchSection, segments[ownerSegments:])
+	changes, bodyErr := ocpi230messages.NewPatch[T](body)
+
+	err := errors.Join(ownerErr, pathErr, bodyErr)
+	if err != nil {
+		return patch[T]{}, err
+	}
+
+	named := target{owner: party, path: path}
+
+	err = match(named, changes)
+	if err != nil {
+		return patch[T]{}, err
+	}
+
+	return patch[T]{target: named, changes: changes}, nil
+}

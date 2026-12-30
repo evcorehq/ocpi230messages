@@ -4,8 +4,10 @@ package locations_test
 
 import (
 	"net/http"
+	"reflect"
 	"testing"
 
+	"github.com/evcorehq/ocpi230http"
 	"github.com/evcorehq/ocpi230messages"
 	"github.com/evcorehq/ocpi230messages/locations"
 	types "github.com/evcorehq/ocpi230types"
@@ -32,7 +34,7 @@ func changesOf[T ocpi230messages.Patchable](
 	)
 }
 
-func TestPatch_SendsEachObject(t *testing.T) {
+func TestPatch_SendsAndReadsEachObject(t *testing.T) {
 	t.Parallel()
 
 	countryCode := must[types.CiString2](t)(types.NewCiString2("BE"))
@@ -70,6 +72,13 @@ func TestPatch_SendsEachObject(t *testing.T) {
 		{connector, connectorPath, connectorPatch},
 	} {
 		checkRequest(t, test.sent, http.MethodPatch, test.path, test.body)
+
+		got, err := locations.ParseReceiver(
+			http.MethodPatch, test.path, []byte(test.body),
+		)
+		if err != nil || !reflect.DeepEqual(got, test.sent) {
+			t.Errorf("got %v, %v, want %v", got, err, test.sent)
+		}
 	}
 
 	if evse.EvseUid() != connector.EvseUid() ||
@@ -133,4 +142,52 @@ func TestPatch_MustMatchItsParameters(t *testing.T) {
 	if err != nil {
 		t.Errorf("an id that is null: %v", err)
 	}
+}
+
+func TestParseReceiver_PatchMustMatchTheURL(t *testing.T) {
+	t.Parallel()
+
+	const other = `{"country_code":"NL","party_id":"TNM","id":"2","uid":"2",` +
+		dateEnd
+
+	for path, fields := range map[string][]string{
+		locationPath:  {countryCodeName, partyIdName, idName},
+		evsePath:      {"uid"},
+		connectorPath: {idName},
+	} {
+		got, err := locations.ParseReceiver(
+			http.MethodPatch, path, []byte(other),
+		)
+		checkRefused(t, got, err, types.ErrInvalidValue)
+		checkFaults(t, err, types.ErrInvalidValue, fields...)
+	}
+
+	got, err := locations.ParseReceiver(
+		http.MethodPatch, connectorPath, []byte(`{"id":1,`+dateEnd),
+	)
+	checkRefused(t, got, err, types.ErrInvalidValue)
+	checkFaults(t, err, types.ErrInvalidValue, idName)
+
+	_, err = locations.ParseReceiver(
+		http.MethodPatch, connectorPath, []byte(`{"id":null,`+dateEnd),
+	)
+	if err != nil {
+		t.Errorf("an id that is null: %v", err)
+	}
+}
+
+func TestParseReceiver_PatchNeedsLastUpdated(t *testing.T) {
+	t.Parallel()
+
+	for _, path := range []string{locationPath, evsePath, connectorPath} {
+		got, err := locations.ParseReceiver(
+			http.MethodPatch, path, []byte("{}"),
+		)
+		checkRefused(t, got, err, types.ErrEmptyValue)
+		checkFaults(t, err, types.ErrEmptyValue, lastUpdatedName)
+	}
+
+	got, err := locations.ParseReceiver(http.MethodPatch, "/BE//LOC1", nil)
+	checkRefused(t, got, err, ocpi230http.ErrInvalidJSON)
+	checkFaults(t, err, types.ErrEmptyValue, partyIdName)
 }

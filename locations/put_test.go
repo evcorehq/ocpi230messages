@@ -225,6 +225,9 @@ func FuzzParseReceiver(f *testing.F) {
 	f.Add(http.MethodPut, locationPath, []byte(locationJSON))
 	f.Add(http.MethodPut, evsePath, []byte(evseJSON))
 	f.Add(http.MethodPut, connectorPath, []byte(connectorJSON))
+	f.Add(http.MethodPatch, locationPath, []byte(locationPatchJSON))
+	f.Add(http.MethodPatch, evsePath, []byte(statusJSON))
+	f.Add(http.MethodPatch, connectorPath, []byte(statusJSON))
 	f.Add(http.MethodGet, "/BE/BEC/A%2FB", []byte(nil))
 	f.Add(http.MethodGet, "/BE/BEC/..", []byte(nil))
 
