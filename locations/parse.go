@@ -8,6 +8,7 @@ import (
 
 	"github.com/evcorehq/ocpi230http"
 	"github.com/evcorehq/ocpi230messages"
+	"github.com/evcorehq/ocpi230messages/internal/receiver"
 	"github.com/evcorehq/ocpi230messages/internal/request"
 	types "github.com/evcorehq/ocpi230types"
 )
@@ -80,7 +81,7 @@ func ParseReceiver(
 	method, path string, body json.RawMessage,
 ) (Request, error) {
 	segments := request.Segments(path)
-	objectSegments := len(segments) - ownerSegments
+	objectSegments := len(segments) - receiver.OwnerSegments
 
 	if objectSegments < locationSegments ||
 		objectSegments > connectorSegments {
@@ -103,8 +104,10 @@ func ParseReceiver(
 //
 //nolint:ireturn // ParseReceiver returns the interface.
 func readGetClientOwnedObject(segments []string) (Request, error) {
-	party, ownerErr := readOwner(getOwnedSection, segments)
-	path, pathErr := readObjectPath(getOwnedSection, segments[ownerSegments:])
+	party, ownerErr := receiver.ReadOwner(getOwnedSection, segments)
+	path, pathErr := readObjectPath(
+		getOwnedSection, segments[receiver.OwnerSegments:],
+	)
 
 	return resultOf(GetClientOwnedObject{
 		GetObject: GetObject{get: get{}, path: path}, owner: party,

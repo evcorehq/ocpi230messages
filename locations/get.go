@@ -8,6 +8,7 @@ import (
 	"slices"
 
 	"github.com/evcorehq/ocpi230http"
+	"github.com/evcorehq/ocpi230messages/internal/receiver"
 	"github.com/evcorehq/ocpi230messages/internal/request"
 	types "github.com/evcorehq/ocpi230types"
 )
@@ -124,7 +125,7 @@ type GetClientOwnedObjectFields struct {
 type GetClientOwnedObject struct {
 	GetObject
 
-	owner owner
+	owner receiver.Owner
 }
 
 // NewGetClientOwnedObject creates a [GetClientOwnedObject]. It returns the
@@ -132,13 +133,15 @@ type GetClientOwnedObject struct {
 func NewGetClientOwnedObject(
 	fields GetClientOwnedObjectFields,
 ) (GetClientOwnedObject, error) {
-	party := owner{countryCode: fields.CountryCode, partyId: fields.PartyId}
+	party := receiver.Owner{
+		CountryCode: fields.CountryCode, PartyId: fields.PartyId,
+	}
 	path, pathErr := newObjectPath(
 		getOwnedSection, fields.LocationId, fields.EvseUid, fields.ConnectorId,
 	)
 
 	err := errors.Join(
-		request.Require(getOwnedSection, party.parameters()...), pathErr,
+		request.Require(getOwnedSection, party.Parameters()...), pathErr,
 	)
 	if err != nil {
 		return GetClientOwnedObject{}, err
@@ -151,17 +154,17 @@ func NewGetClientOwnedObject(
 
 // CountryCode returns the parameter country_code.
 func (g GetClientOwnedObject) CountryCode() types.CiString2 {
-	return g.owner.countryCode
+	return g.owner.CountryCode
 }
 
 // PartyId returns the parameter party_id.
 func (g GetClientOwnedObject) PartyId() types.CiString3 {
-	return g.owner.partyId
+	return g.owner.PartyId
 }
 
 // URL returns the URL of the request. See [Request].
 func (g GetClientOwnedObject) URL(endpoint types.URL) (string, error) {
 	return request.URL(endpoint, slices.Concat(
-		g.owner.parameters(), g.path.parameters(),
+		g.owner.Parameters(), g.path.parameters(),
 	), nil)
 }

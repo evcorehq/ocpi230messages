@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"github.com/evcorehq/ocpi230http"
+	"github.com/evcorehq/ocpi230messages/internal/receiver"
 	"github.com/evcorehq/ocpi230messages/internal/request"
 	types "github.com/evcorehq/ocpi230types"
 )
@@ -22,7 +23,7 @@ type put[T ocpi230http.Object] struct {
 
 // newPut creates a put for the object that path names.
 func newPut[T ocpi230http.Object](
-	party owner, path objectPath, object T,
+	party receiver.Owner, path objectPath, object T,
 ) (put[T], error) {
 	named := target{owner: party, path: path}
 
@@ -67,9 +68,7 @@ type PutLocation struct{ put[types.Location] }
 // parameter that is empty, which wraps [types.ErrEmptyValue].
 func NewPutLocation(location types.Location) (PutLocation, error) {
 	created, err := newPut(
-		owner{
-			countryCode: location.CountryCode(), partyId: location.PartyId(),
-		},
+		ownerOf(location),
 		objectPath{
 			locationId: location.Id(), evseUid: nil, connectorId: nil,
 		},
@@ -109,7 +108,9 @@ type PutEVSE struct{ put[types.EVSE] }
 // [types.ErrEmptyValue].
 func NewPutEVSE(fields PutEVSEFields) (PutEVSE, error) {
 	created, err := newPut(
-		owner{countryCode: fields.CountryCode, partyId: fields.PartyId},
+		receiver.Owner{
+			CountryCode: fields.CountryCode, PartyId: fields.PartyId,
+		},
 		objectPath{
 			locationId: fields.LocationId, evseUid: new(fields.EVSE.Uid()),
 			connectorId: nil,
@@ -159,7 +160,9 @@ type PutConnector struct{ put[types.Connector] }
 // [types.ErrEmptyValue].
 func NewPutConnector(fields PutConnectorFields) (PutConnector, error) {
 	created, err := newPut(
-		owner{countryCode: fields.CountryCode, partyId: fields.PartyId},
+		receiver.Owner{
+			CountryCode: fields.CountryCode, PartyId: fields.PartyId,
+		},
 		objectPath{
 			locationId: fields.LocationId, evseUid: &fields.EvseUid,
 			connectorId: new(fields.Connector.Id()),
@@ -193,20 +196,20 @@ func valueOf(id *types.CiString36) types.CiString36 {
 	return *id
 }
 
+// ownerOf returns the owner of the Location.
+func ownerOf(location types.Location) receiver.Owner {
+	return receiver.Owner{
+		CountryCode: location.CountryCode(), PartyId: location.PartyId(),
+	}
+}
+
 // matchLocation returns an error for each parameter that is not the same in
 // the Location.
 func matchLocation(
-	party owner, path objectPath, location types.Location,
+	party receiver.Owner, path objectPath, location types.Location,
 ) error {
 	return errors.Join(
-		request.Match(
-			countryCodeName, ciString2Type, putSection,
-			party.countryCode, location.CountryCode(),
-		),
-		request.Match(
-			partyIdName, ciString3Type, putSection,
-			party.partyId, location.PartyId(),
-		),
+		party.Match(putSection, ownerOf(location)),
 		request.Match(
 			idName, ciString36Type, putSection, path.locationId, location.Id(),
 		),
@@ -214,7 +217,7 @@ func matchLocation(
 }
 
 // matchEVSE returns an error if evse_uid is not the uid of the EVSE.
-func matchEVSE(_ owner, path objectPath, evse types.EVSE) error {
+func matchEVSE(_ receiver.Owner, path objectPath, evse types.EVSE) error {
 	return request.Match(
 		uidName, ciString36Type, putSection, *path.evseUid, evse.Uid(),
 	)
@@ -223,7 +226,7 @@ func matchEVSE(_ owner, path objectPath, evse types.EVSE) error {
 // matchConnector returns an error if connector_id is not the id of the
 // Connector.
 func matchConnector(
-	_ owner, path objectPath, connector types.Connector,
+	_ receiver.Owner, path objectPath, connector types.Connector,
 ) error {
 	return request.Match(
 		idName, ciString36Type, putSection, *path.connectorId, connector.Id(),
@@ -235,10 +238,12 @@ func matchConnector(
 func readPut[T ocpi230http.Object](
 	segments []string,
 	body json.RawMessage,
-	match func(party owner, path objectPath, object T) error,
+	match func(party receiver.Owner, path objectPath, object T) error,
 ) (put[T], error) {
-	party, ownerErr := readOwner(putSection, segments)
-	path, pathErr := readObjectPath(putSection, segments[ownerSegments:])
+	party, ownerErr := receiver.ReadOwner(putSection, segments)
+	path, pathErr := readObjectPath(
+		putSection, segments[receiver.OwnerSegments:],
+	)
 	object, bodyErr := ocpi230http.Decode[T](body)
 
 	// Without an object there is nothing to compare.
