@@ -1,7 +1,8 @@
 // Package tokens has the requests of the Tokens module of OCPI 2.3.0 Edition 2:
 // their method, URL, parameters and body.
 //
-// The package is in development. It has the requests of the Sender Interface.
+// The package is in development. It has the requests of the Sender Interface
+// and the GET of the Receiver Interface.
 //
 // # Sending
 //
@@ -11,8 +12,9 @@
 //
 // # Receiving
 //
-// [ParseSender] reads a request to the Sender Interface. It returns one of the
-// types of this package, so use a type switch.
+// [ParseSender] reads a request to the Sender Interface, and [ParseReceiver]
+// one to the Receiver Interface. They return one of the types of this package,
+// so use a type switch.
 //
 // # The type of a Token
 //

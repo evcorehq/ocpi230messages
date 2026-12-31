@@ -3,6 +3,7 @@
 package tokens_test
 
 import (
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/url"
@@ -84,14 +85,19 @@ func checkRefused(
 	}
 }
 
-// checkSender reads path, with its query, and body, and checks that this gives
-// want.
-func checkSender(t *testing.T, want tokens.Request, path string) {
+// parser is ParseSender or ParseReceiver.
+type parser = func(
+	method, path string, query url.Values, body json.RawMessage,
+) (tokens.Request, error)
+
+// checkRead reads path, with its query, and the body of want with parse, and
+// checks that this gives want.
+func checkRead(t *testing.T, parse parser, want tokens.Request, path string) {
 	t.Helper()
 
 	address := must[*url.URL](t)(url.Parse(endpoint + path))
 
-	got, err := tokens.ParseSender(
+	got, err := parse(
 		want.Method(), strings.TrimPrefix(
 			address.EscapedPath(), "/ocpi/2.3.0/tokens",
 		), address.Query(), want.Body(),
@@ -113,8 +119,8 @@ func TestGetList_KeepsThePage(t *testing.T) {
 		)
 		sent := tokens.NewGetList(page)
 		checkRequest(t, sent, http.MethodGet, path, "")
-		checkSender(t, sent, path)
-		checkSender(t, sent, slash+path)
+		checkRead(t, tokens.ParseSender, sent, path)
+		checkRead(t, tokens.ParseSender, sent, slash+path)
 
 		if !reflect.DeepEqual(sent.Page(), page) {
 			t.Errorf("got the page %v, want %v", sent.Page(), page)
@@ -167,13 +173,23 @@ func FuzzParseSender(f *testing.F) {
 	f.Add(http.MethodPost, "/%2F/authorize", "type=%25", "")
 	f.Add(http.MethodPost, "/../authorize", "type=", `{"a":null}`)
 
-	f.Fuzz(func(t *testing.T, method, path, rawQuery, body string) {
+	f.Fuzz(checkParser(tokens.ParseSender))
+}
+
+// checkParser returns the check of a fuzz test: parse returns one of the errors
+// that it lists, or a request that is the same after it is built and read.
+func checkParser(
+	parse parser,
+) func(t *testing.T, method, path, rawQuery, body string) {
+	return func(t *testing.T, method, path, rawQuery, body string) {
+		t.Helper()
+
 		query, err := url.ParseQuery(rawQuery)
 		if err != nil {
 			return
 		}
 
-		got, err := tokens.ParseSender(method, path, query, []byte(body))
+		got, err := parse(method, path, query, []byte(body))
 		if err != nil {
 			checkRefused(t, got, err, parseErrors()...)
 
@@ -181,12 +197,12 @@ func FuzzParseSender(f *testing.F) {
 		}
 
 		if text, sent := buildURL(t, got); sent {
-			checkSender(t, got, strings.TrimPrefix(text, endpoint))
+			checkRead(t, parse, got, strings.TrimPrefix(text, endpoint))
 		}
-	})
+	}
 }
 
-// parseErrors returns the errors that ParseSender lists.
+// parseErrors returns the errors that ParseSender and ParseReceiver list.
 func parseErrors() []error {
 	return []error{
 		ocpi230messages.ErrUnknownRequest, ocpi230messages.ErrMethodNotAllowed,

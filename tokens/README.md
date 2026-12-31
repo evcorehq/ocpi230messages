@@ -7,7 +7,8 @@ import "github.com/evcorehq/ocpi230messages/tokens"
 Package tokens has the requests of the Tokens module of OCPI 2.3.0 Edition 2:
 their method, URL, parameters and body.
 
-The package is in development. It has the requests of the Sender Interface.
+The package is in development. It has the requests of the Sender Interface and
+the GET of the Receiver Interface.
 
 The package reference also explains:
 
@@ -57,6 +58,15 @@ Output:
 GET https://www.server.com/ocpi/2.3.0/tokens?limit=100 <nil>
 ```
 
+## GetTokenFields
+
+| Field | Type | What it holds |
+| --- | --- | --- |
+| `CountryCode` | `types.CiString2` | CountryCode is country_code, required: "Country code of the eMSP requesting this GET from the CPO system." |
+| `PartyId` | `types.CiString3` | PartyId is party_id, required: "Party ID (Provider ID) of the eMSP requesting this GET from the CPO system." |
+| `TokenUid` | `types.CiString36` | TokenUid is token_uid, required: "Token.uid of the Token object to retrieve." |
+| `Type` | `types.TokenType` | Type is type: "Token.type of the Token to retrieve." If it is empty, the URL does not have it, and it means RFID. |
+
 ## PostAuthorizeFields
 
 | Field | Type | What it holds |
@@ -71,10 +81,14 @@ GET https://www.server.com/ocpi/2.3.0/tokens?limit=100 <nil>
 | --- | --- |
 | [`GetList`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/tokens#GetList) | GetList is the request for a page of the Tokens of an eMSP, on the Sender Interface. |
 | [`NewGetList`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/tokens#NewGetList) | NewGetList creates a GetList. |
+| [`GetToken`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/tokens#GetToken) | GetToken is the request of an eMSP for one of its Tokens in the CPO system, on the Receiver Interface. |
+| [`NewGetToken`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/tokens#NewGetToken) | NewGetToken creates a GetToken. |
+| [`GetTokenFields`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/tokens#GetTokenFields) | GetTokenFields holds the fields of a GetToken. |
 | [`PostAuthorize`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/tokens#PostAuthorize) | PostAuthorize is the request of a CPO to "Do a 'real-time' authorization request to the eMSP system", on the Sender Interface. |
 | [`NewPostAuthorize`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/tokens#NewPostAuthorize) | NewPostAuthorize creates a PostAuthorize. |
 | [`PostAuthorizeFields`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/tokens#PostAuthorizeFields) | PostAuthorizeFields holds the fields of a PostAuthorize. |
 | [`Request`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/tokens#Request) | Request is a request of the Tokens module. |
+| [`ParseReceiver`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/tokens#ParseReceiver) | ParseReceiver reads a request to the Receiver Interface: a GetToken. |
 | [`ParseSender`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/tokens#ParseSender) | ParseSender reads a request to the Sender Interface: a GetList or a PostAuthorize. |
 
 The full reference is on [pkg.go.dev](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/tokens).

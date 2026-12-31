@@ -22,6 +22,9 @@ const (
 	tokenUidName  = "token_uid"
 	typeName      = "type"
 	uidTooLong    = 37
+
+	// unreadableType has a control character.
+	unreadableType types.TokenType = "APP\nUSER"
 )
 
 // newUid returns the uid in authorizePath.
@@ -73,7 +76,7 @@ func TestPostAuthorize_RoundTrips(t *testing.T) {
 			tokens.NewPostAuthorize(test.fields),
 		)
 		checkRequest(t, sent, http.MethodPost, test.path, test.body)
-		checkSender(t, sent, test.path)
+		checkRead(t, tokens.ParseSender, sent, test.path)
 
 		if sent.TokenUid() != test.fields.TokenUid ||
 			sent.Type() != test.wantType || !reflect.DeepEqual(
@@ -189,4 +192,13 @@ func TestPostAuthorize_KeepsTheQueryOfTheEndpoint(t *testing.T) {
 		got != want {
 		t.Errorf(wantFormat, got, err, want)
 	}
+}
+
+func TestPostAuthorize_NeedsATypeThatCanBeRead(t *testing.T) {
+	t.Parallel()
+
+	_, err := tokens.NewPostAuthorize(tokens.PostAuthorizeFields{
+		TokenUid: newUid(t), Type: unreadableType, LocationReferences: nil,
+	})
+	checkFaults(t, err, types.ErrInvalidValue, typeName)
 }
