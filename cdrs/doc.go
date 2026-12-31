@@ -3,17 +3,20 @@
 //
 // # Sending
 //
-// Create a request with [NewGetList]. Its URL method takes the endpoint URL,
-// from the version details of the other platform, and adds the parameters.
+// Create a request, for example with [NewPostCDR]. Its URL method takes the
+// endpoint URL, from the version details of the other platform. Its Body method
+// returns the JSON to send, or nil.
 //
 // # Receiving
 //
-// [ParseSender] reads a request to the Sender Interface.
+// [ParseSender] reads a request to the Sender Interface, and [ParseReceiver]
+// the one that creates a CDR on the Receiver Interface. The eMSP defines the
+// URL of each CDR, so it reads a GET for one itself.
 //
 // # Errors
 //
 // A path or a method that the interface does not define gives
 // ocpi230messages.ErrUnknownRequest or ocpi230messages.ErrMethodNotAllowed.
-// Every other fault is a *types.ValidationError, and all faults come back at
-// once.
+// A body that is not valid JSON gives ocpi230http.ErrInvalidJSON. Every other
+// fault is a *types.ValidationError, and all faults come back at once.
 package cdrs

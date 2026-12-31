@@ -61,6 +61,9 @@ GET https://www.server.com/ocpi/2.3.0/cdrs?limit=100 <nil>
 | [`GetList`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/cdrs#GetList) | GetList is the request for a page of the CDRs of a CPO, on the Sender Interface. |
 | [`NewGetList`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/cdrs#NewGetList) | NewGetList creates a GetList. |
 | [`ParseSender`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/cdrs#ParseSender) | ParseSender reads a request to the Sender Interface, which is always a GetList. |
+| [`PostCDR`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/cdrs#PostCDR) | PostCDR is the request of a CPO that "Creates a new CDR" in the eMSP's system, on the Receiver Interface. |
+| [`NewPostCDR`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/cdrs#NewPostCDR) | NewPostCDR creates a PostCDR. |
+| [`ParseReceiver`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/cdrs#ParseReceiver) | ParseReceiver reads a request to the Receiver Interface that creates a CDR: a PostCDR. |
 | [`Request`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/cdrs#Request) | Request is a request of the CDRs module. |
 
 The full reference is on [pkg.go.dev](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/cdrs).

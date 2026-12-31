@@ -30,6 +30,8 @@ with the section names of Conventional Changelog. The project follows
   against the URL.
 - `cdrs`: the request of the Sender Interface, GET list, and `ParseSender`,
   which reads it.
+- `cdrs`: the POST of the Receiver Interface, and `ParseReceiver`, which reads
+  it.
 
 ### Build System
 

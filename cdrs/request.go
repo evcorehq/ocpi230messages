@@ -25,4 +25,7 @@ type Request interface {
 	sealed()
 }
 
-var _ Request = (*GetList)(nil)
+var (
+	_ Request = (*GetList)(nil)
+	_ Request = (*PostCDR)(nil)
+)
