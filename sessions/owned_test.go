@@ -170,6 +170,7 @@ func FuzzParseReceiver(f *testing.F) {
 		if err != nil {
 			// "." and ".." can be read, but not sent.
 			checkRefused(t, nil, err, types.ErrInvalidValue)
+			checkDotSegments(t, err)
 
 			return
 		}

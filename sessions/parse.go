@@ -55,8 +55,7 @@ func ParseSender(
 	switch {
 	case len(segments) == noSegments:
 		return readGetList(method, query)
-	case len(segments) != preferencesSegments,
-		segments[suffixSegment] != preferencesSegment:
+	case !isPreferences(segments):
 		return nil, ocpi230messages.ErrUnknownRequest
 	case method != http.MethodPut:
 		return nil, ocpi230messages.ErrMethodNotAllowed
@@ -108,6 +107,18 @@ func ParseReceiver(
 	default:
 		return nil, ocpi230messages.ErrMethodNotAllowed
 	}
+}
+
+// isPreferences tells if segments, which are still escaped, are the path of the
+// charging preferences.
+func isPreferences(segments []string) bool {
+	if len(segments) != preferencesSegments {
+		return false
+	}
+
+	suffix, err := url.PathUnescape(segments[suffixSegment])
+
+	return err == nil && suffix == preferencesSegment
 }
 
 // readGetList reads a request for the list.
