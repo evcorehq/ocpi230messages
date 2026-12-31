@@ -18,14 +18,11 @@ with the section names of Conventional Changelog. The project follows
 - `Patch` also changes a Session. `Apply` adds the `charging_periods` of the
   patch to the existing ones, as the spec says.
 
-### Tests
+### Build System
 
 - A test reads the example URLs of the Sender Interface in the Sessions chapter
   of the spec, and builds them again.
 - A test does the same with the PATCH examples of that chapter and their bodies.
-
-### Code Refactoring
-
 - `internal/receiver` holds the code of the Receiver Interface that the modules
   share. The public API does not change.
 
