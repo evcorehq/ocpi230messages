@@ -7,6 +7,9 @@
 // endpoint URL, from the version details of the other platform. Its Body method
 // returns the JSON to send, or nil.
 //
+// The answer to a [PostCDR] has the header Location, with the URL of the new
+// CDR. [NewGetCDR] takes that URL and uses it as it is.
+//
 // # Receiving
 //
 // [ParseSender] reads a request to the Sender Interface, and [ParseReceiver]

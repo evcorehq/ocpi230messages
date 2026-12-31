@@ -119,6 +119,43 @@ func TestNewPostCDR_NeedsAValidCDR(t *testing.T) {
 	checkRefused(t, got, err, types.ErrEmptyValue)
 }
 
+// The URL is not that of the endpoint, and nothing in it changes.
+func TestGetCDR_UsesTheGivenURL(t *testing.T) {
+	t.Parallel()
+
+	const given = "https://cdr.server.com/get//?b=%2f&a=1#part"
+
+	location := must[types.URL](t)(types.NewURL(given))
+	sent := must[cdrs.GetCDR](t)(cdrs.NewGetCDR(location))
+
+	text, err := sent.URL(must[types.URL](t)(types.NewURL(endpoint)))
+	if err != nil || text != given {
+		t.Errorf("got the URL %s, %v, want %s", text, err, given)
+	}
+
+	if sent.Method() != http.MethodGet || sent.Body() != nil ||
+		sent.Location() != location {
+		t.Errorf("got %v", sent)
+	}
+}
+
+func TestGetCDR_NeedsAURL(t *testing.T) {
+	t.Parallel()
+
+	const locationName = "Location"
+
+	var (
+		location types.URL
+		request  cdrs.GetCDR
+	)
+
+	_, err := cdrs.NewGetCDR(location)
+	checkFaults(t, err, types.ErrEmptyValue, locationName)
+
+	_, err = request.URL(must[types.URL](t)(types.NewURL(endpoint)))
+	checkFaults(t, err, types.ErrEmptyValue, locationName)
+}
+
 func TestParseReceiver_RefusesOtherRequests(t *testing.T) {
 	t.Parallel()
 

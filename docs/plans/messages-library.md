@@ -159,6 +159,8 @@ records the gap in the godoc, unless the table says otherwise.
 | An empty text is a valid CiString, but as a segment of a URL it names no object | An error, when the URL is built and when it is read |
 | The example of a PUT, "add an EVSE", leaves out required fields of the Connector, and its `physical_reference` is a number | Refuses it: "When not all required fields are specified, the object may be discarded" |
 | The example of a PUT of a Tariff has `NL/TNM` in its URL and `DE` and `ALL` in its body, and no `last_updated`, which is required | Refuses it: "This SHALL be the same value" |
+| The Tariff in the example of a CDR has no `tax_included`, which is required | Refuses it |
+| OCPI defines no structure for the URL of a CDR on the Receiver Interface | Sends a GET to the URL that the eMSP gave. `cdrs.ParseReceiver` reads only the POST, because only the eMSP can read its own URLs |
 | Country codes and identifiers ignore case, but nothing says so for a URL | Compares body and URL without case |
 
 ## Inputs that need a test
@@ -214,7 +216,7 @@ Each task ends with `make check`, the godoc, the README and a line in
 
 - [x] **6. Sessions**, with the added charging periods and the preferences.
 - [x] **7. Tokens**, with the authorization request.
-- [ ] **8. Tariffs and CDRs.**
+- [x] **8. Tariffs and CDRs.**
 - [ ] **9. Invoice Reconciliation and Hub Client Info.**
 
 ### Release v0.3.0: the modules with results

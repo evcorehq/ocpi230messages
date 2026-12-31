@@ -47,6 +47,25 @@ func ExampleParseSender() {
 	// 50 <nil>
 }
 
+// A CPO asks an eMSP for a CDR that it posted before. The URL is the one that
+// the eMSP gave in the header Location of its answer.
+func ExampleNewGetCDR() {
+	endpoint, _ := types.NewURL("https://www.server.com/ocpi/2.3.0/cdrs")
+	location, _ := types.NewURL("https://www.server.com/ocpi/2.3.0/cdrs/1234")
+
+	request, err := cdrs.NewGetCDR(location)
+	if err != nil {
+		fmt.Println(err)
+
+		return
+	}
+
+	address, err := request.URL(endpoint)
+	fmt.Println(request.Method(), address, err)
+	// Output:
+	// GET https://www.server.com/ocpi/2.3.0/cdrs/1234 <nil>
+}
+
 // An eMSP reads the CDR that a CPO sends, and a CPO sends one to an eMSP. The
 // URL of the request is the endpoint URL.
 func ExampleNewPostCDR() {

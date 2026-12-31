@@ -54,8 +54,8 @@ func ParseSender(method, path string, query url.Values) (GetList, error) {
 // The path is the escaped part of the URL after the endpoint URL, as in
 // url.URL.EscapedPath. For this request it is empty or "/".
 //
-// It does not read the GET of a CDR. The eMSP defines the URL of each CDR, and
-// only the eMSP can tell which CDR a URL names. So answer a GET for such a URL
+// It does not read a [GetCDR]. The eMSP defines the URL of each CDR, and only
+// the eMSP can tell which CDR a URL names. So answer a GET for such a URL
 // before you call ParseReceiver.
 //
 // It returns an error that wraps:

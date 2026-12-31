@@ -14,6 +14,8 @@ type Request interface {
 	// URL returns the URL of the request. The endpoint is the URL of the
 	// CDRs module in the version details of the other platform.
 	//
+	// A [GetCDR] does not use the endpoint: it has its own URL.
+	//
 	// It returns a [*types.ValidationError] if the endpoint was never set, or
 	// if it has a parameter of the query that the request has too.
 	URL(endpoint types.URL) (string, error)
@@ -26,6 +28,7 @@ type Request interface {
 }
 
 var (
+	_ Request = (*GetCDR)(nil)
 	_ Request = (*GetList)(nil)
 	_ Request = (*PostCDR)(nil)
 )
