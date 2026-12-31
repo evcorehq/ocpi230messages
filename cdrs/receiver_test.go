@@ -80,19 +80,34 @@ func TestPostCDR_KeepsTheReceivedBody(t *testing.T) {
 	)
 	checkRequest(t, got, http.MethodPost, "", body)
 
-	if got.Unknown() == nil ||
-		!reflect.DeepEqual(got.CDR(), newCDR(t, cdrJSON)) {
+	if !reflect.DeepEqual(got.CDR(), newCDR(t, cdrJSON)) {
 		t.Errorf("got %v", got)
 	}
 
-	// A change of the result does not change the request.
-	for _, field := range got.Unknown() {
-		clear(field.Value)
+	checkUnknownCopied(t, got.Unknown)
+}
+
+// checkUnknownCopied fails the test unless a request returns the one unknown
+// field vendor, and keeps it when a caller changes the result.
+func checkUnknownCopied(
+	t *testing.T, unknown func() []ocpi230http.UnknownField,
+) {
+	t.Helper()
+
+	const twice = 2
+
+	want := []ocpi230http.UnknownField{
+		{Path: "vendor", Value: json.RawMessage("1")},
 	}
 
-	for _, field := range got.Unknown() {
-		if string(field.Value) != "1" {
-			t.Errorf("got %q, want the value as received", field.Value)
+	for range twice {
+		got := unknown()
+		if !reflect.DeepEqual(got, want) {
+			t.Fatalf("got %v, want %v", got, want)
+		}
+
+		for _, field := range got {
+			clear(field.Value)
 		}
 	}
 }
