@@ -23,6 +23,8 @@ with the section names of Conventional Changelog. The project follows
   `ParseReceiver`, which reads them and checks the identifiers and the type in
   the body against the URL. A PATCH can leave them out.
 - `Patch` also changes a Token.
+- `tariffs`: the request of the Sender Interface, GET list, and `ParseSender`,
+  which reads it.
 
 ### Build System
 
