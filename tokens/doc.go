@@ -30,6 +30,6 @@
 // A path or a method that the interface does not define gives
 // ocpi230messages.ErrUnknownRequest or ocpi230messages.ErrMethodNotAllowed. A
 // body that is not valid JSON gives ocpi230http.ErrInvalidJSON. Every other
-// fault is a *types.ValidationError, and all faults come back at once. Only a
-// PUT with a faulty body is not also compared with its URL.
+// fault is a *types.ValidationError, and all faults come back at once. A PUT
+// compares its URL with the object only when the body is valid.
 package tokens
