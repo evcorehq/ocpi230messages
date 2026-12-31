@@ -28,6 +28,8 @@ with the section names of Conventional Changelog. The project follows
 - `tariffs`: the requests of the Receiver Interface, GET, PUT and DELETE, and
   `ParseReceiver`, which reads them and checks the identifiers in the body
   against the URL.
+- `cdrs`: the request of the Sender Interface, GET list, and `ParseSender`,
+  which reads it.
 
 ### Build System
 

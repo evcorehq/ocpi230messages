@@ -1,0 +1,178 @@
+//go:build !functional && !integration
+
+package cdrs_test
+
+import (
+	"errors"
+	"net/http"
+	"net/url"
+	"reflect"
+	"slices"
+	"testing"
+
+	"github.com/evcorehq/ocpi230http"
+	"github.com/evcorehq/ocpi230messages"
+	"github.com/evcorehq/ocpi230messages/cdrs"
+	types "github.com/evcorehq/ocpi230types"
+)
+
+const (
+	endpoint  = "https://www.server.com/ocpi/2.3.0/cdrs"
+	limitName = "limit"
+	slash     = "/"
+)
+
+// must returns value, or stops the test if there is an error.
+func must[T any](tb testing.TB) func(value T, err error) T {
+	tb.Helper()
+
+	return func(value T, err error) T {
+		tb.Helper()
+
+		if err != nil {
+			tb.Fatal(err)
+		}
+
+		return value
+	}
+}
+
+// checkFaults checks that err holds one error for each of fields, in order,
+// that wraps sentinel.
+func checkFaults(t *testing.T, err, sentinel error, fields ...string) {
+	t.Helper()
+
+	if !slices.EqualFunc(
+		types.ValidationErrors(err), fields,
+		func(fault *types.ValidationError, field string) bool {
+			return fault.Field == field && errors.Is(fault, sentinel)
+		},
+	) {
+		t.Errorf("got %v, want %v for %q", err, sentinel, fields)
+	}
+}
+
+// checkRequest checks the method, the URL and the body of a request.
+func checkRequest(
+	t *testing.T, got cdrs.Request, method, path, body string,
+) {
+	t.Helper()
+
+	text, err := got.URL(must[types.URL](t)(types.NewURL(endpoint)))
+	if err != nil || text != endpoint+path {
+		t.Errorf("got the URL %s, %v, want %s", text, err, endpoint+path)
+	}
+
+	if got.Method() != method || string(got.Body()) != body {
+		t.Errorf("got %s, %s", got.Method(), got.Body())
+	}
+}
+
+func TestGetList_KeepsThePage(t *testing.T) {
+	t.Parallel()
+
+	for _, rawQuery := range []string{
+		"", "?date_from=2019-01-28T12%3A00%3A00Z&limit=100",
+	} {
+		query := must[*url.URL](t)(url.Parse(rawQuery)).Query()
+		page := must[ocpi230http.PageRequest](t)(
+			ocpi230http.ParsePageRequest(query),
+		)
+		sent := cdrs.NewGetList(page)
+		checkRequest(t, sent, http.MethodGet, rawQuery, "")
+
+		if !reflect.DeepEqual(sent.Page(), page) {
+			t.Errorf("got the page %v, want %v", sent.Page(), page)
+		}
+
+		checkRead(t, sent, "", query)
+		checkRead(t, sent, slash, query)
+	}
+}
+
+// checkRead checks that ParseSender reads want from path and query.
+func checkRead(
+	t *testing.T, want cdrs.GetList, path string, query url.Values,
+) {
+	t.Helper()
+
+	got, err := cdrs.ParseSender(http.MethodGet, path, query)
+	if err != nil || !reflect.DeepEqual(got, want) {
+		t.Errorf("got %v, %v, want %v", got, err, want)
+	}
+}
+
+func TestParseSender_ReportsAParameterThatIsWrong(t *testing.T) {
+	t.Parallel()
+
+	got, err := cdrs.ParseSender(
+		http.MethodGet, "", url.Values{limitName: {"x"}},
+	)
+	checkFaults(t, err, types.ErrInvalidValue, limitName)
+
+	if !reflect.DeepEqual(got, cdrs.GetList{}) {
+		t.Errorf("got %v with an error", got)
+	}
+}
+
+func TestParseSender_RefusesOtherRequests(t *testing.T) {
+	t.Parallel()
+
+	for _, test := range []struct {
+		method, path string
+		want         error
+	}{
+		{http.MethodPost, "", ocpi230messages.ErrMethodNotAllowed},
+		{http.MethodDelete, slash, ocpi230messages.ErrMethodNotAllowed},
+		{http.MethodGet, "/12", ocpi230messages.ErrUnknownRequest},
+		{http.MethodGet, "//", ocpi230messages.ErrUnknownRequest},
+	} {
+		_, err := cdrs.ParseSender(test.method, test.path, nil)
+		if !errors.Is(err, test.want) {
+			t.Errorf("%v: got %v", test, err)
+		}
+	}
+}
+
+func FuzzParseSender(f *testing.F) {
+	f.Add(http.MethodGet, "", "limit=1")
+	f.Add(http.MethodGet, slash, "limit=1&limit=2")
+	f.Add(http.MethodPut, slash, "")
+
+	f.Fuzz(checkSender)
+}
+
+// checkSender checks that ParseSender returns one of the errors that it lists,
+// or a request that is the same after it is built and read.
+func checkSender(t *testing.T, method, path, rawQuery string) {
+	t.Helper()
+
+	query, err := url.ParseQuery(rawQuery)
+	if err != nil {
+		return
+	}
+
+	got, err := cdrs.ParseSender(method, path, query)
+	if err != nil {
+		checkListed(t, err)
+
+		return
+	}
+
+	text := must[string](t)(
+		got.URL(must[types.URL](t)(types.NewURL(endpoint))),
+	)
+	checkRead(t, got, "", must[*url.URL](t)(url.Parse(text)).Query())
+}
+
+// checkListed checks that err is one that the parsers list.
+func checkListed(t *testing.T, err error) {
+	t.Helper()
+
+	if !slices.ContainsFunc([]error{
+		ocpi230messages.ErrUnknownRequest, ocpi230messages.ErrMethodNotAllowed,
+		types.ErrEmptyValue, types.ErrInvalidValue,
+	}, func(kind error) bool { return errors.Is(err, kind) }) {
+		t.Errorf("got %v", err)
+	}
+}

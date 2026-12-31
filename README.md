@@ -11,8 +11,8 @@ method, URL, parameters and body, and PATCH.
 > **Status:** in development, before v1.0.0. The package
 > [locations](locations/README.md) builds and reads the requests of the
 > Locations module. [sessions](sessions/README.md),
-> [tokens](tokens/README.md) and [tariffs](tariffs/README.md) do so for their
-> modules. The other modules come next.
+> [tokens](tokens/README.md), [tariffs](tariffs/README.md) and
+> [cdrs](cdrs/README.md) do so for their modules. The other modules come next.
 > [CHANGELOG.md](CHANGELOG.md) lists each change.
 
 ## Overview
