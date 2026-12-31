@@ -111,11 +111,7 @@ func TestParseReceiver_RefusesOtherRequests(t *testing.T) {
 		{http.MethodDelete, "/NLD/TNM/12", types.ErrInvalidValue},
 	} {
 		got, err := tariffs.ParseReceiver(test.method, test.path, nil)
-		if got != nil {
-			t.Errorf("%v: got %v", test, got)
-		}
-
-		checkKind(t, err, test.want)
+		checkRefused(t, got, err, test.want)
 	}
 }
 
@@ -134,7 +130,7 @@ func checkReceiver(t *testing.T, method, path, body string) {
 
 	got, err := tariffs.ParseReceiver(method, path, json.RawMessage(body))
 	if err != nil {
-		checkListed(t, err)
+		checkListed(t, got, err)
 
 		return
 	}
@@ -154,7 +150,7 @@ func checkReceiver(t *testing.T, method, path, body string) {
 func checkDots(t *testing.T, err error) {
 	t.Helper()
 
-	checkKind(t, err, types.ErrInvalidValue)
+	checkRefused(t, nil, err, types.ErrInvalidValue)
 
 	if slices.ContainsFunc(
 		types.ValidationErrors(err), func(fault *types.ValidationError) bool {

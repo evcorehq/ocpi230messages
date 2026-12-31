@@ -108,11 +108,8 @@ func TestParseSender_ReportsAParameterThatIsWrong(t *testing.T) {
 	got, err := tariffs.ParseSender(
 		http.MethodGet, "", url.Values{limitName: {"x"}},
 	)
+	checkRefused(t, got, err, types.ErrInvalidValue)
 	checkFaults(t, err, types.ErrInvalidValue, limitName)
-
-	if !reflect.DeepEqual(got, tariffs.GetList{}) {
-		t.Errorf("got %v with an error", got)
-	}
 }
 
 func TestParseSender_RefusesOtherRequests(t *testing.T) {
@@ -127,8 +124,8 @@ func TestParseSender_RefusesOtherRequests(t *testing.T) {
 		{http.MethodGet, "/12", ocpi230messages.ErrUnknownRequest},
 		{http.MethodGet, "//", ocpi230messages.ErrUnknownRequest},
 	} {
-		_, err := tariffs.ParseSender(test.method, test.path, nil)
-		checkKind(t, err, test.want)
+		got, err := tariffs.ParseSender(test.method, test.path, nil)
+		checkRefused(t, got, err, test.want)
 	}
 }
 
@@ -152,7 +149,7 @@ func checkSender(t *testing.T, method, path, rawQuery string) {
 
 	got, err := tariffs.ParseSender(method, path, query)
 	if err != nil {
-		checkListed(t, err)
+		checkListed(t, got, err)
 
 		return
 	}
@@ -163,20 +160,25 @@ func checkSender(t *testing.T, method, path, rawQuery string) {
 	checkRead(t, got, "", must[*url.URL](t)(url.Parse(text)).Query())
 }
 
-// checkListed checks that err is one that the parsers list.
-func checkListed(t *testing.T, err error) {
+// checkListed checks that got is a zero value, and that err is one that the
+// parsers list.
+func checkListed(t *testing.T, got any, err error) {
 	t.Helper()
 
-	checkKind(
-		t, err,
+	checkRefused(
+		t, got, err,
 		ocpi230messages.ErrUnknownRequest, ocpi230messages.ErrMethodNotAllowed,
 		types.ErrEmptyValue, types.ErrInvalidValue,
 	)
 }
 
-// checkKind checks that err is one of kinds.
-func checkKind(t *testing.T, err error, kinds ...error) {
+// checkRefused checks that err is one of kinds, and that got is a zero value.
+func checkRefused(t *testing.T, got any, err error, kinds ...error) {
 	t.Helper()
+
+	if got != nil && !reflect.ValueOf(got).IsZero() {
+		t.Errorf("got %v with the error %v", got, err)
+	}
 
 	if !slices.ContainsFunc(
 		kinds, func(kind error) bool { return errors.Is(err, kind) },
