@@ -17,6 +17,11 @@ with the section names of Conventional Changelog. The project follows
 - `Patch` also changes a Session. `Apply` adds the `charging_periods` of the
   patch to the existing ones, as the spec says.
 
+### Tests
+
+- A test reads the example URLs of the Sender Interface in the Sessions chapter
+  of the spec, and builds them again.
+
 ## [v0.1.0] - 2026-12-30
 
 ### Features
