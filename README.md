@@ -11,8 +11,8 @@ method, URL, parameters and body, and PATCH.
 > **Status:** in development, before v1.0.0. The package
 > [locations](locations/README.md) builds and reads the requests of the
 > Locations module, and [sessions](sessions/README.md) those of the Sessions
-> module, without PATCH. The rest comes next. [CHANGELOG.md](CHANGELOG.md)
-> lists each change.
+> module. The other modules come next. [CHANGELOG.md](CHANGELOG.md) lists each
+> change.
 
 ## Overview
 

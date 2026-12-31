@@ -122,3 +122,57 @@ func ExampleParseReceiver() {
 	// Output:
 	// 101 PENDING
 }
+
+// An eMSP puts the changes of a CPO on the Session that it has stored. The
+// Charging Period is added to the existing ones.
+func ExamplePatchSession() {
+	stored, err := ocpi230http.Decode[types.Session]([]byte(`{
+		"country_code": "NL", "party_id": "STK", "id": "101",
+		"start_date_time": "2020-03-09T10:17:09Z", "kwh": 5.0,
+		"cdr_token": {
+			"country_code": "NL", "party_id": "TST", "uid": "123abc",
+			"type": "RFID", "contract_id": "NL-TST-C12345678-S"
+		},
+		"auth_method": "WHITELIST", "location_id": "LOC1", "evse_uid": "3256",
+		"connector_id": "1", "currency": "EUR", "status": "ACTIVE",
+		"charging_periods": [{
+			"start_date_time": "2020-03-09T10:17:09Z",
+			"dimensions": [{"type": "ENERGY", "volume": 5.0}]
+		}],
+		"last_updated": "2020-03-09T10:17:09Z"
+	}`))
+	if err != nil {
+		fmt.Println(err)
+
+		return
+	}
+
+	request, err := sessions.ParseReceiver(
+		http.MethodPatch, "/NL/STK/101", []byte(`{
+			"kwh": 15.0,
+			"charging_periods": [{
+				"start_date_time": "2020-03-09T10:32:09Z",
+				"dimensions": [{"type": "ENERGY", "volume": 10.0}]
+			}],
+			"last_updated": "2020-03-09T10:32:09Z"
+		}`),
+	)
+	if err != nil {
+		fmt.Println(err)
+
+		return
+	}
+
+	if patch, isPatch := request.(sessions.PatchSession); isPatch {
+		changed, err := patch.Patch().Apply(stored.Value)
+		fmt.Println(changed.Value.Kwh(), err)
+
+		for _, period := range changed.Value.ChargingPeriods() {
+			fmt.Println(period.StartDateTime())
+		}
+	}
+	// Output:
+	// 15 <nil>
+	// 2020-03-09T10:17:09Z
+	// 2020-03-09T10:32:09Z
+}
