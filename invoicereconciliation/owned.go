@@ -11,7 +11,8 @@ import (
 )
 
 const (
-	getSection = "Invoice Reconciliation, Receiver Interface, GET Method"
+	getSection    = "Invoice Reconciliation, Receiver Interface, GET Method"
+	deleteSection = "Invoice Reconciliation, Receiver Interface, DELETE Method"
 
 	idName         = "id"
 	ciString36Type = "CiString(36)"
@@ -120,3 +121,43 @@ func (GetRecord) Method() string { return http.MethodGet }
 
 // Body returns nil: a GET request has no body.
 func (GetRecord) Body() json.RawMessage { return nil }
+
+// DeleteRecordFields holds the fields of a [DeleteRecord].
+type DeleteRecordFields struct {
+	// CountryCode is country_code, required: the country code of the party
+	// that owns the record.
+	CountryCode types.CiString2
+	// PartyId is party_id, required: the party ID of the party that owns the
+	// record.
+	PartyId types.CiString3
+	// Id is id, required: the identifier of the InvoiceReconciliationRecord to
+	// delete.
+	Id types.CiString36
+}
+
+// DeleteRecord is the request of a party to "Delete an existing
+// InvoiceReconciliationRecord", on the Receiver Interface.
+//
+// It "indicates that the record itself was an error". To correct an error in
+// the invoice or in the list of CDRs, send an updated record.
+//
+// Spec: OCPI 2.3.0 Edition 2, Invoice Reconciliation, Receiver Interface,
+// DELETE Method.
+type DeleteRecord struct {
+	target
+}
+
+// NewDeleteRecord creates a [DeleteRecord]. It returns an error that joins one
+// [*types.ValidationError] for each parameter that is empty, which wraps
+// [types.ErrEmptyValue].
+func NewDeleteRecord(fields DeleteRecordFields) (DeleteRecord, error) {
+	named, err := newTarget(deleteSection, GetRecordFields(fields))
+
+	return DeleteRecord{target: named}, err
+}
+
+// Method returns "DELETE".
+func (DeleteRecord) Method() string { return http.MethodDelete }
+
+// Body returns nil: a DELETE request has no body.
+func (DeleteRecord) Body() json.RawMessage { return nil }

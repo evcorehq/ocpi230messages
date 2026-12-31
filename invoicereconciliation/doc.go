@@ -8,7 +8,8 @@
 //
 // Create a request, for example with [NewGetRecord]. Its URL method joins the
 // endpoint URL, from the version details of the other platform, with the
-// identifiers. Its Body method returns the JSON to send, or nil.
+// identifiers. A [PostRecord] has none: its URL is the endpoint. The Body
+// method returns the JSON to send, or nil.
 //
 // # Receiving
 //
@@ -20,6 +21,6 @@
 //
 // A path or a method that the interface does not define gives
 // ocpi230messages.ErrUnknownRequest or ocpi230messages.ErrMethodNotAllowed.
-// Every other fault is a *types.ValidationError, and all faults come back at
-// once.
+// A body that is not valid JSON gives ocpi230http.ErrInvalidJSON. Every other
+// fault is a *types.ValidationError, and all faults come back at once.
 package invoicereconciliation

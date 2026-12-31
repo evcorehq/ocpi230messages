@@ -47,6 +47,32 @@ func ExampleParseSender() {
 	// 50 <nil>
 }
 
+// A CPO deletes one of its records from the system of an eMSP.
+func ExampleNewDeleteRecord() {
+	endpoint, _ := types.NewURL(
+		"https://ocpi.server.com/2.3.0/invoicereconciliation",
+	)
+	countryCode, _ := types.NewCiString2("NL")
+	partyId, _ := types.NewCiString3("TNM")
+	id, _ := types.NewCiString36("12")
+
+	request, err := invoicereconciliation.NewDeleteRecord(
+		invoicereconciliation.DeleteRecordFields{
+			CountryCode: countryCode, PartyId: partyId, Id: id,
+		},
+	)
+	if err != nil {
+		fmt.Println(err)
+
+		return
+	}
+
+	address, err := request.URL(endpoint)
+	fmt.Println(request.Method(), address, err)
+	// Output:
+	// DELETE https://ocpi.server.com/2.3.0/invoicereconciliation/NL/TNM/12 <nil>
+}
+
 // A CPO asks an eMSP for one of its records, to check it.
 func ExampleNewGetRecord() {
 	endpoint, _ := types.NewURL(
@@ -73,11 +99,19 @@ func ExampleNewGetRecord() {
 	// GET https://ocpi.server.com/2.3.0/invoicereconciliation/NL/TNM/12 <nil>
 }
 
-// An eMSP reads a request. The path is the part of the URL after its own
-// endpoint URL.
-func ExampleParseReceiver() {
-	request, err := invoicereconciliation.ParseReceiver(
-		http.MethodGet, "/NL/TNM/12", nil,
+// A CPO sends the record of a new invoice to an eMSP. The URL has no
+// identifiers.
+func ExampleNewPostRecord() {
+	endpoint, _ := types.NewURL(
+		"https://ocpi.server.com/2.3.0/invoicereconciliation",
+	)
+
+	record, err := ocpi230http.Decode[types.InvoiceReconciliationRecord](
+		[]byte(`{
+			"country_code": "NL", "party_id": "TNM", "id": "12",
+			"invoice_id": "2024-03", "cdrs": ["1", "2"],
+			"last_updated": "2024-04-02T09:00:00Z"
+		}`),
 	)
 	if err != nil {
 		fmt.Println(err)
@@ -85,10 +119,41 @@ func ExampleParseReceiver() {
 		return
 	}
 
-	get, isGet := request.(invoicereconciliation.GetRecord)
-	if isGet {
-		fmt.Println(get.CountryCode(), get.PartyId(), get.Id())
+	request, err := invoicereconciliation.NewPostRecord(record.Value)
+	if err != nil {
+		fmt.Println(err)
+
+		return
+	}
+
+	address, err := request.URL(endpoint)
+	fmt.Println(request.Method(), address, err)
+	// Output:
+	// POST https://ocpi.server.com/2.3.0/invoicereconciliation <nil>
+}
+
+// An eMSP reads a request. The path is the part of the URL after its own
+// endpoint URL.
+func ExampleParseReceiver() {
+	request, err := invoicereconciliation.ParseReceiver(
+		http.MethodDelete, "/NL/TNM/12", nil,
+	)
+	if err != nil {
+		fmt.Println(err)
+
+		return
+	}
+
+	switch request := request.(type) {
+	case invoicereconciliation.GetRecord:
+		fmt.Println("retrieve", request.Id())
+	case invoicereconciliation.PostRecord:
+		fmt.Println("create", request.Record().Id())
+	case invoicereconciliation.DeleteRecord:
+		fmt.Println("delete", request.Id())
+	default:
+		fmt.Println(request.Method())
 	}
 	// Output:
-	// NL TNM 12
+	// delete 12
 }
