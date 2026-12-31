@@ -39,6 +39,8 @@ with the section names of Conventional Changelog. The project follows
 - `invoicereconciliation`: the requests of the Receiver Interface, GET, POST,
   PUT and DELETE, and `ParseReceiver`, which reads them and checks the
   identifiers in the body of a PUT against the URL.
+- `hubclientinfo`: the request of the Sender Interface, GET list, and
+  `ParseSender`, which reads it.
 
 ### Bug Fixes
 

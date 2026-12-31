@@ -12,9 +12,10 @@ method, URL, parameters and body, and PATCH.
 > [locations](locations/README.md) builds and reads the requests of the
 > Locations module. [sessions](sessions/README.md),
 > [tokens](tokens/README.md), [tariffs](tariffs/README.md),
-> [cdrs](cdrs/README.md) and
-> [invoicereconciliation](invoicereconciliation/README.md) do so for their
-> modules. The other modules come next.
+> [cdrs](cdrs/README.md),
+> [invoicereconciliation](invoicereconciliation/README.md) and
+> [hubclientinfo](hubclientinfo/README.md) do so for their modules. The other
+> modules come next.
 > [CHANGELOG.md](CHANGELOG.md) lists each change.
 
 ## Overview
