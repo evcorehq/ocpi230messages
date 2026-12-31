@@ -3,10 +3,14 @@
 package tokens_test
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/url"
+	"reflect"
+	"strings"
 	"testing"
 
+	"github.com/evcorehq/ocpi230http"
 	"github.com/evcorehq/ocpi230messages"
 	"github.com/evcorehq/ocpi230messages/tokens"
 	types "github.com/evcorehq/ocpi230types"
@@ -14,19 +18,36 @@ import (
 
 const (
 	//nolint:gosec // Not a credential.
-	tokenPath    = "/NL/TNM/012345678"
+	tokenPath = "/NL/TNM/012345678"
+	tokenJSON = `{"country_code":"NL","party_id":"TNM","uid":"012345678",` +
+		`"type":"APP_USER","contract_id":"NL8ACC12E46L89",` +
+		`"issuer":"TheNewMotion","valid":true,"whitelist":"ALWAYS",` +
+		`"last_updated":"2015-06-29T22:39:09Z"}`
 	appUserQuery = "?type=APP_USER"
 
 	countryCodeName = "country_code"
 	partyIdName     = "party_id"
+	uidName         = "uid"
+
+	once = 1
 )
+
+// newToken returns the Token in tokenJSON.
+func newToken(tb testing.TB) types.Token {
+	tb.Helper()
+
+	return must[ocpi230http.Decoded[types.Token]](tb)(
+		ocpi230http.Decode[types.Token](json.RawMessage(tokenJSON)),
+	).Value
+}
+
+// appUser returns the query in appUserQuery.
+func appUser() url.Values {
+	return url.Values{typeName: {types.TokenTypeAppUser.String()}}
+}
 
 func TestGetToken_RoundTrips(t *testing.T) {
 	t.Parallel()
-
-	country := must[types.CiString2](t)(types.NewCiString2("NL"))
-	party := must[types.CiString3](t)(types.NewCiString3("TNM"))
-	uid := newUid(t)
 
 	for _, test := range []struct {
 		kind, want types.TokenType
@@ -37,14 +58,16 @@ func TestGetToken_RoundTrips(t *testing.T) {
 	} {
 		sent := must[tokens.GetToken](t)(tokens.NewGetToken(
 			tokens.GetTokenFields{
-				CountryCode: country, PartyId: party, TokenUid: uid,
-				Type: test.kind,
+				CountryCode: newToken(t).CountryCode(),
+				PartyId:     newToken(t).PartyId(),
+				TokenUid:    newToken(t).Uid(), Type: test.kind,
 			},
 		))
 		checkRequest(t, sent, http.MethodGet, tokenPath+test.query, "")
 
-		if sent.CountryCode() != country || sent.PartyId() != party ||
-			sent.TokenUid() != uid || sent.Type() != test.want {
+		if sent.CountryCode().Value() != "NL" ||
+			sent.PartyId().Value() != "TNM" ||
+			sent.TokenUid() != newToken(t).Uid() || sent.Type() != test.want {
 			t.Errorf("got %v", sent)
 		}
 
@@ -69,19 +92,97 @@ func TestReceiver_NeedsEachParameter(t *testing.T) {
 
 	var fields tokens.GetTokenFields
 
-	names := []string{countryCodeName, partyIdName, tokenUidName}
+	names := []string{countryCodeName, partyIdName, tokenUidName, typeName}
 
 	_, err := tokens.NewGetToken(fields)
+	checkFaults(
+		t, err, types.ErrEmptyValue,
+		countryCodeName, partyIdName, tokenUidName,
+	)
+
+	_, err = tokens.NewPutToken(types.Token{})
 	checkFaults(t, err, types.ErrEmptyValue, names...)
 
 	got, err := tokens.ParseReceiver(
 		http.MethodGet, "///", url.Values{typeName: {""}}, nil,
 	)
 	checkRefused(t, got, err, types.ErrEmptyValue)
-	checkFaults(
-		t, err, types.ErrEmptyValue,
-		countryCodeName, partyIdName, tokenUidName, typeName,
+	checkFaults(t, err, types.ErrEmptyValue, names...)
+}
+
+func TestPutToken_RoundTrips(t *testing.T) {
+	t.Parallel()
+
+	sent := must[tokens.PutToken](t)(tokens.NewPutToken(newToken(t)))
+	checkRequest(
+		t, sent, http.MethodPut, tokenPath+appUserQuery, tokenJSON,
 	)
+
+	checkRead(t, tokens.ParseReceiver, sent, tokenPath+appUserQuery)
+}
+
+func TestPutToken_KeepsTheReceivedBody(t *testing.T) {
+	t.Parallel()
+
+	const path = "/nl/tnm/012345678"
+
+	body := strings.Replace(tokenJSON, `{`, `{ "vendor": 1, `, once)
+
+	// The case of an identifier makes no difference.
+	received := must[tokens.Request](t)(
+		tokens.ParseReceiver(
+			http.MethodPut, path, appUser(), []byte(body),
+		),
+	)
+	checkRequest(t, received, http.MethodPut, path+appUserQuery, body)
+
+	got, isPut := received.(tokens.PutToken)
+	if !isPut || !reflect.DeepEqual(got.Token(), newToken(t)) ||
+		got.Unknown() == nil {
+		t.Errorf("got %v", received)
+	}
+}
+
+func TestPutToken_RefusesAnotherObject(t *testing.T) {
+	t.Parallel()
+
+	for _, test := range []struct {
+		path  string
+		query url.Values
+		names []string
+	}{
+		{
+			"/BE/BEC/1",
+			url.Values{typeName: {"OTHER"}},
+			[]string{countryCodeName, partyIdName, uidName, typeName},
+		},
+		{"/NL/TNM/1", appUser(), []string{uidName}},
+		// Without the parameter, the type is RFID.
+		{tokenPath, nil, []string{typeName}},
+		// A parameter that is wrong is not compared too.
+		{
+			"/NLD/TNM/012345678",
+			url.Values{typeName: {"\n"}},
+			[]string{countryCodeName, typeName},
+		},
+	} {
+		got, err := tokens.ParseReceiver(
+			http.MethodPut, test.path, test.query, []byte(tokenJSON),
+		)
+		checkRefused(t, got, err, types.ErrInvalidValue)
+		checkFaults(t, err, types.ErrInvalidValue, test.names...)
+	}
+}
+
+func TestPutToken_IsAnRFIDTokenWithoutAType(t *testing.T) {
+	t.Parallel()
+
+	body := strings.Replace(tokenJSON, "APP_USER", "RFID", once)
+
+	got := must[tokens.Request](t)(tokens.ParseReceiver(
+		http.MethodPut, tokenPath, nil, []byte(body),
+	))
+	checkRequest(t, got, http.MethodPut, tokenPath, body)
 }
 
 func TestParseReceiver_RefusesOtherRequests(t *testing.T) {
@@ -93,11 +194,12 @@ func TestParseReceiver_RefusesOtherRequests(t *testing.T) {
 	}{
 		{http.MethodGet, "/NL/TNM", ocpi230messages.ErrUnknownRequest},
 		{
-			http.MethodGet, tokenPath + "/authorize",
+			http.MethodPut, tokenPath + "/authorize",
 			ocpi230messages.ErrUnknownRequest,
 		},
 		{http.MethodPost, tokenPath, ocpi230messages.ErrMethodNotAllowed},
 		{http.MethodDelete, tokenPath, ocpi230messages.ErrMethodNotAllowed},
+		{http.MethodPut, tokenPath, ocpi230http.ErrInvalidJSON},
 	} {
 		got, err := tokens.ParseReceiver(test.method, test.path, nil, nil)
 		checkRefused(t, got, err, test.want)
@@ -107,6 +209,21 @@ func TestParseReceiver_RefusesOtherRequests(t *testing.T) {
 func FuzzParseReceiver(f *testing.F) {
 	f.Add(http.MethodGet, tokenPath, "", "")
 	f.Add(http.MethodGet, "/NL/TNM/..", "type=%25", "")
+	f.Add(http.MethodPut, tokenPath, "type=APP_USER", tokenJSON)
 
 	f.Fuzz(checkParser(tokens.ParseReceiver))
+}
+
+// Without a type the URL would name an RFID, which is not the Token.
+func TestPutToken_NeedsAType(t *testing.T) {
+	t.Parallel()
+
+	decoded := must[ocpi230http.Decoded[types.Token]](t)(
+		ocpi230http.Decode[types.Token]([]byte(
+			strings.Replace(tokenJSON, `"APP_USER"`, `""`, once),
+		)),
+	)
+
+	_, err := tokens.NewPutToken(decoded.Value)
+	checkFaults(t, err, types.ErrEmptyValue, typeName)
 }

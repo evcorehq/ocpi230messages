@@ -14,6 +14,7 @@ import (
 
 const (
 	tokenUidName     = "token_uid"
+	ciString36Type   = "CiString(36)"
 	authorizeSegment = "authorize"
 	authorizeSection = "Tokens, Sender Interface, POST Method"
 	noBytes          = 0
@@ -122,7 +123,7 @@ func (PostAuthorize) sealed() {}
 // tokenParameter returns the parameter token_uid.
 func tokenParameter(value string) request.Parameter {
 	return request.Parameter{
-		Name: tokenUidName, Type: "CiString(36)", Value: value,
+		Name: tokenUidName, Type: ciString36Type, Value: value,
 	}
 }
 

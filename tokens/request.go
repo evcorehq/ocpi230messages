@@ -32,4 +32,5 @@ var (
 	_ Request = (*GetList)(nil)
 	_ Request = (*GetToken)(nil)
 	_ Request = (*PostAuthorize)(nil)
+	_ Request = (*PutToken)(nil)
 )

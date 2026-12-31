@@ -5,13 +5,20 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"slices"
 
+	"github.com/evcorehq/ocpi230http"
 	"github.com/evcorehq/ocpi230messages/internal/receiver"
 	"github.com/evcorehq/ocpi230messages/internal/request"
 	types "github.com/evcorehq/ocpi230types"
 )
 
-const getSection = "Tokens, Receiver Interface, GET Method"
+const (
+	getSection = "Tokens, Receiver Interface, GET Method"
+	putSection = "Tokens, Receiver Interface, PUT Method"
+
+	uidName = "uid"
+)
 
 // target is the Token that a request to the Receiver Interface names, without
 // its type.
@@ -115,4 +122,119 @@ func readGetToken(segments []string, query url.Values) (GetToken, error) {
 
 	return GetToken{target: named, typeParameter: kind},
 		errors.Join(pathErr, typeErr)
+}
+
+// PutToken is the request of an eMSP to store a new Token or to replace one, on
+// the Receiver Interface.
+//
+// Spec: OCPI 2.3.0 Edition 2, Tokens, Receiver Interface, PUT Method.
+type PutToken struct {
+	target
+	typeParameter
+
+	object ocpi230http.Decoded[types.Token]
+	body   json.RawMessage
+}
+
+// NewPutToken creates a [PutToken]. The parameters of the URL come from the
+// Token, because each one names the same value. The URL always has the type.
+//
+// It returns an error that joins one [*types.ValidationError] for each
+// parameter that is empty, which wraps [types.ErrEmptyValue].
+func NewPutToken(token types.Token) (PutToken, error) {
+	named := targetOf(token)
+
+	err := request.Require(putSection, append(
+		named.parameters(), request.Parameter{
+			Name: typeName, Type: tokenTypeType, Value: token.Type().String(),
+		},
+	)...)
+	if err != nil {
+		return PutToken{}, err
+	}
+
+	body, err := ocpi230http.Encode(token)
+	if err != nil {
+		return PutToken{}, err
+	}
+
+	return PutToken{
+		target: named, typeParameter: typeParameter(token.Type()), body: body,
+		object: ocpi230http.Decoded[types.Token]{Value: token, Unknown: nil},
+	}, nil
+}
+
+// Method returns "PUT".
+func (PutToken) Method() string { return http.MethodPut }
+
+// Token returns the Token in the body.
+func (p PutToken) Token() types.Token { return p.object.Value }
+
+// Unknown returns the fields of a received body that the spec does not name.
+func (p PutToken) Unknown() []ocpi230http.UnknownField {
+	return slices.Clone(p.object.Unknown)
+}
+
+// URL returns the URL of the request. See [Request].
+func (p PutToken) URL(endpoint types.URL) (string, error) {
+	return request.URL(endpoint, p.parameters(), p.query())
+}
+
+// Body returns the JSON of the Token. For a request that was received, it is
+// the JSON as received.
+func (p PutToken) Body() json.RawMessage { return slices.Clone(p.body) }
+
+// targetOf returns the target that names the Token.
+func targetOf(token types.Token) target {
+	return target{
+		owner: receiver.Owner{
+			CountryCode: token.CountryCode(), PartyId: token.PartyId(),
+		},
+		tokenUid: token.Uid(),
+	}
+}
+
+// match returns an error for each segment that is not the same in the Token.
+func (t target) match(token types.Token) error {
+	inBody := targetOf(token)
+
+	return errors.Join(
+		t.owner.Match(putSection, inBody.owner),
+		request.Match(
+			uidName, ciString36Type, putSection, t.tokenUid, inBody.tokenUid,
+		),
+	)
+}
+
+// readPutToken creates a PutToken from a request that was received.
+func readPutToken(
+	segments []string, query url.Values, body json.RawMessage,
+) (PutToken, error) {
+	named, pathErr := readTarget(putSection, segments)
+	kind, typeErr := readType(putSection, query)
+	object, bodyErr := ocpi230http.Decode[types.Token](body)
+
+	var matchErr error
+
+	// Without an object there is nothing to compare.
+	if bodyErr == nil {
+		matchErr = named.match(object.Value)
+	}
+
+	// Nor without a type.
+	if bodyErr == nil && typeErr == nil {
+		matchErr = errors.Join(
+			matchErr, kind.match(putSection, object.Value.Type()),
+		)
+	}
+
+	err := errors.Join(pathErr, typeErr, bodyErr, matchErr)
+	if err != nil {
+		return PutToken{}, err
+	}
+
+	return PutToken{
+		target: named, typeParameter: kind, object: object,
+		body: slices.Clone(body),
+	}, nil
 }
