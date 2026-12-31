@@ -7,7 +7,7 @@ import "github.com/evcorehq/ocpi230messages/sessions"
 Package sessions has the requests of the Sessions module of OCPI 2.3.0 Edition
 2: their method, URL, parameters and body.
 
-The package is in development. It has the GET list of the Sender Interface.
+The package is in development. It has the requests of the Sender Interface.
 
 The package reference also explains:
 
@@ -61,14 +61,24 @@ Output:
 GET https://www.server.com/ocpi/2.3.0/sessions?date_from=2019-01-28T12%3A00%3A00Z <nil>
 ```
 
+## PutChargingPreferencesFields
+
+| Field | Type | What it holds |
+| --- | --- | --- |
+| `SessionId` | `types.CiString36` | SessionId is session_id: "Session.id of the Session for which the Charging Preferences are to be set." |
+| `ChargingPreferences` | `types.ChargingPreferences` | ChargingPreferences is the "Updated Charging Preferences of the driver for this Session." |
+
 ## Reference
 
 | Name | What it is |
 | --- | --- |
 | [`GetList`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/sessions#GetList) | GetList is the request for a page of the Sessions of a CPO, on the Sender Interface. |
 | [`NewGetList`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/sessions#NewGetList) | NewGetList creates a GetList. |
+| [`PutChargingPreferences`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/sessions#PutChargingPreferences) | PutChargingPreferences is the request of an eMSP to "Set/update the driver's Charging Preferences for this charging session", on the Sender Interface. |
+| [`NewPutChargingPreferences`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/sessions#NewPutChargingPreferences) | NewPutChargingPreferences creates a PutChargingPreferences. |
+| [`PutChargingPreferencesFields`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/sessions#PutChargingPreferencesFields) | PutChargingPreferencesFields holds the fields of a PutChargingPreferences. |
 | [`Request`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/sessions#Request) | Request is a request of the Sessions module. |
-| [`ParseSender`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/sessions#ParseSender) | ParseSender reads a request to the Sender Interface: a GetList. |
+| [`ParseSender`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/sessions#ParseSender) | ParseSender reads a request to the Sender Interface: a GetList or a PutChargingPreferences. |
 
 The full reference is on [pkg.go.dev](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/sessions).
 This package is part of [`ocpi230messages`](../README.md).
