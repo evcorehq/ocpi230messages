@@ -24,6 +24,11 @@ with the section names of Conventional Changelog. The project follows
   of the spec, and builds them again.
 - A test does the same with the PATCH examples of that chapter and their bodies.
 
+### Code Refactoring
+
+- `internal/receiver` holds the code of the Receiver Interface that the modules
+  share. The public API does not change.
+
 ## [v0.1.0] - 2026-12-30
 
 ### Features
