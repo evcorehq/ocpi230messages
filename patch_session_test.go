@@ -3,6 +3,7 @@
 package ocpi230messages_test
 
 import (
+	"fmt"
 	"slices"
 	"testing"
 
@@ -35,10 +36,10 @@ const (
 )
 
 // applyToSession returns the Session in stored after the patch in body, and the
-// faults that Apply finds.
+// error of Apply.
 func applyToSession(
 	t *testing.T, stored, body string,
-) (types.Session, []*types.ValidationError) {
+) (types.Session, error) {
 	t.Helper()
 
 	session, err := ocpi230http.Decode[types.Session]([]byte(stored + "}"))
@@ -52,8 +53,11 @@ func applyToSession(
 	}
 
 	got, err := patch.Apply(session.Value)
+	if err != nil {
+		return got.Value, fmt.Errorf("apply the patch: %w", err)
+	}
 
-	return got.Value, types.ValidationErrors(err)
+	return got.Value, nil
 }
 
 func TestPatch_AddsChargingPeriods(t *testing.T) {
@@ -77,15 +81,15 @@ func TestPatch_AddsChargingPeriods(t *testing.T) {
 			[]string{secondDate},
 		},
 	} {
-		got, faults := applyToSession(t, test.stored, test.body+dateEnd)
+		got, err := applyToSession(t, test.stored, test.body+dateEnd)
 
 		starts := make([]string, noFaults, len(got.ChargingPeriods()))
 		for _, period := range got.ChargingPeriods() {
 			starts = append(starts, period.StartDateTime().String())
 		}
 
-		if faults != nil || !slices.Equal(starts, test.want) {
-			t.Errorf("got %v, %v, want %v", starts, faults, test.want)
+		if err != nil || !slices.Equal(starts, test.want) {
+			t.Errorf("got %v, %v, want %v", starts, err, test.want)
 		}
 	}
 }
@@ -94,11 +98,11 @@ func TestPatch_RefusesChargingPeriodsThatAreNotValid(t *testing.T) {
 	t.Parallel()
 
 	for _, periods := range []string{`"x"`, `{}`, `[1]`, `[{}]`} {
-		_, faults := applyToSession(
+		_, err := applyToSession(
 			t, onePeriodJSON, `{"charging_periods":`+periods+`,`+dateEnd,
 		)
-		if len(faults) == noFaults {
-			t.Errorf("%s: got no fault", periods)
+		if len(types.ValidationErrors(err)) == noFaults {
+			t.Errorf("%s: got %v, want a fault", periods, err)
 		}
 	}
 }
