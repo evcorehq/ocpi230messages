@@ -75,6 +75,18 @@ func TestGetToken_RoundTrips(t *testing.T) {
 	}
 }
 
+func TestGetToken_NeedsATypeThatCanBeRead(t *testing.T) {
+	t.Parallel()
+
+	_, err := tokens.NewGetToken(tokens.GetTokenFields{
+		CountryCode: must[types.CiString2](t)(types.NewCiString2("NL")),
+		PartyId:     must[types.CiString3](t)(types.NewCiString3("TNM")),
+		TokenUid:    newUid(t),
+		Type:        unreadableType,
+	})
+	checkFaults(t, err, types.ErrInvalidValue, typeName)
+}
+
 func TestReceiver_NeedsEachParameter(t *testing.T) {
 	t.Parallel()
 

@@ -16,6 +16,12 @@ const (
 // have it.
 type typeParameter types.TokenType
 
+// newType returns the parameter type for a new request, or an error if the
+// receiver could not read it.
+func newType(section string, kind types.TokenType) (typeParameter, error) {
+	return readType(section, typeParameter(kind).query())
+}
+
 // readType returns the parameter type of a query. The section is the one that
 // lists it.
 func readType(section string, query url.Values) (typeParameter, error) {
