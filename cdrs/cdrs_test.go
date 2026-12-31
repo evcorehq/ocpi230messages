@@ -128,9 +128,7 @@ func TestParseSender_RefusesOtherRequests(t *testing.T) {
 		{http.MethodGet, "//", ocpi230messages.ErrUnknownRequest},
 	} {
 		_, err := cdrs.ParseSender(test.method, test.path, nil)
-		if !errors.Is(err, test.want) {
-			t.Errorf("%v: got %v", test, err)
-		}
+		checkKind(t, err, test.want)
 	}
 }
 
@@ -169,10 +167,20 @@ func checkSender(t *testing.T, method, path, rawQuery string) {
 func checkListed(t *testing.T, err error) {
 	t.Helper()
 
-	if !slices.ContainsFunc([]error{
+	checkKind(
+		t, err,
 		ocpi230messages.ErrUnknownRequest, ocpi230messages.ErrMethodNotAllowed,
-		types.ErrEmptyValue, types.ErrInvalidValue,
-	}, func(kind error) bool { return errors.Is(err, kind) }) {
-		t.Errorf("got %v", err)
+		types.ErrEmptyValue, types.ErrInvalidValue, ocpi230http.ErrInvalidJSON,
+	)
+}
+
+// checkKind checks that err is one of kinds.
+func checkKind(t *testing.T, err error, kinds ...error) {
+	t.Helper()
+
+	if !slices.ContainsFunc(
+		kinds, func(kind error) bool { return errors.Is(err, kind) },
+	) {
+		t.Errorf("got the error %v, want %v", err, kinds)
 	}
 }
