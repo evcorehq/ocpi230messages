@@ -82,10 +82,7 @@ func TestPutTariff_RefusesAnotherObject(t *testing.T) {
 		got, err := tariffs.ParseReceiver(
 			http.MethodPut, path, []byte(tariffJSON),
 		)
-		if got != nil {
-			t.Errorf("%s: got %v", path, got)
-		}
-
+		checkRefused(t, got, err, types.ErrInvalidValue)
 		checkFaults(t, err, types.ErrInvalidValue, names...)
 	}
 }
@@ -99,9 +96,9 @@ func TestPutTariff_NeedsAValidTariff(t *testing.T) {
 		tariffIdName, "elements", "tax_included",
 	)
 
-	_, err = tariffs.ParseReceiver(http.MethodPut, tariffPath, nil)
-	checkKind(t, err, ocpi230http.ErrInvalidJSON)
+	got, err = tariffs.ParseReceiver(http.MethodPut, tariffPath, nil)
+	checkRefused(t, got, err, ocpi230http.ErrInvalidJSON)
 
-	_, err = tariffs.ParseReceiver(http.MethodPut, "/NL//12", []byte(`{}`))
-	checkKind(t, err, types.ErrEmptyValue)
+	got, err = tariffs.ParseReceiver(http.MethodPut, "/NL//12", []byte(`{}`))
+	checkRefused(t, got, err, types.ErrEmptyValue)
 }
