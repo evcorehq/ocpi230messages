@@ -72,6 +72,36 @@ func ExampleNewGetClientInfo() {
 	// GET https://www.server.com/ocpi/2.3.0/hubclientinfo/NL/ALL <nil>
 }
 
+// A Hub tells an eMSP that a CPO will connect. The URL comes from the
+// ClientInfo.
+func ExampleNewPutClientInfo() {
+	endpoint, _ := types.NewURL(
+		"https://www.server.com/ocpi/2.3.0/hubclientinfo",
+	)
+
+	info, err := ocpi230http.Decode[types.ClientInfo]([]byte(`{
+		"country_code": "NL", "party_id": "ALL", "role": "CPO",
+		"status": "PLANNED", "last_updated": "2024-04-02T09:00:00Z"
+	}`))
+	if err != nil {
+		fmt.Println(err)
+
+		return
+	}
+
+	request, err := hubclientinfo.NewPutClientInfo(info.Value)
+	if err != nil {
+		fmt.Println(err)
+
+		return
+	}
+
+	address, err := request.URL(endpoint)
+	fmt.Println(request.Method(), address, err)
+	// Output:
+	// PUT https://www.server.com/ocpi/2.3.0/hubclientinfo/NL/ALL <nil>
+}
+
 // An eMSP reads a request. The path is the part of the URL after its own
 // endpoint URL.
 func ExampleParseReceiver() {
@@ -84,9 +114,14 @@ func ExampleParseReceiver() {
 		return
 	}
 
-	if get, isGet := request.(hubclientinfo.GetClientInfo); isGet {
-		fmt.Println(get.CountryCode(), get.PartyId())
+	switch request := request.(type) {
+	case hubclientinfo.GetClientInfo:
+		fmt.Println("retrieve", request.CountryCode(), request.PartyId())
+	case hubclientinfo.PutClientInfo:
+		fmt.Println("store", request.ClientInfo().Status())
+	default:
+		fmt.Println(request.Method())
 	}
 	// Output:
-	// NL ALL
+	// retrieve NL ALL
 }

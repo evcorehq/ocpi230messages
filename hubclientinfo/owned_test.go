@@ -99,7 +99,7 @@ func TestParseReceiver_RefusesOtherRequests(t *testing.T) {
 		want         error
 	}{
 		{http.MethodGet, "/NL", ocpi230messages.ErrUnknownRequest},
-		{http.MethodGet, "/NL", ocpi230messages.ErrUnknownRequest},
+		{http.MethodPut, "/NL", ocpi230messages.ErrUnknownRequest},
 		{
 			http.MethodGet, infoPath + slash,
 			ocpi230messages.ErrUnknownRequest,
@@ -119,6 +119,7 @@ func TestParseReceiver_RefusesOtherRequests(t *testing.T) {
 func FuzzParseReceiver(f *testing.F) {
 	f.Add(http.MethodGet, infoPath, "")
 	f.Add(http.MethodGet, "/NL/..", "")
+	f.Add(http.MethodPut, infoPath, infoJSON)
 	f.Add(http.MethodGet, "/nl/%2F%3F", "")
 
 	f.Fuzz(checkReceiver)

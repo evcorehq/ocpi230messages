@@ -65,8 +65,10 @@ GET https://www.server.com/ocpi/2.3.0/hubclientinfo/NL/ALL <nil>
 | [`GetList`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/hubclientinfo#GetList) | GetList is the request for a page of the ClientInfo objects of a Hub, on the Sender Interface. |
 | [`NewGetList`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/hubclientinfo#NewGetList) | NewGetList creates a GetList. |
 | [`ParseSender`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/hubclientinfo#ParseSender) | ParseSender reads a request to the Sender Interface, which is always a GetList. |
+| [`PutClientInfo`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/hubclientinfo#PutClientInfo) | PutClientInfo is the request of a Hub to push a new or updated ClientInfo object to a connected party, on the Receiver Interface. |
+| [`NewPutClientInfo`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/hubclientinfo#NewPutClientInfo) | NewPutClientInfo creates a PutClientInfo. |
 | [`Request`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/hubclientinfo#Request) | Request is a request of the Hub Client Info module. |
-| [`ParseReceiver`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/hubclientinfo#ParseReceiver) | ParseReceiver reads a request to the Receiver Interface: a GetClientInfo. |
+| [`ParseReceiver`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/hubclientinfo#ParseReceiver) | ParseReceiver reads a request to the Receiver Interface: a GetClientInfo or a PutClientInfo. |
 
 The full reference is on [pkg.go.dev](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/hubclientinfo).
 This package is part of [`ocpi230messages`](../README.md).

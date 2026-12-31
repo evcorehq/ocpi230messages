@@ -171,7 +171,7 @@ func checkListed(t *testing.T, got any, err error) {
 	checkRefused(
 		t, got, err,
 		ocpi230messages.ErrUnknownRequest, ocpi230messages.ErrMethodNotAllowed,
-		types.ErrEmptyValue, types.ErrInvalidValue,
+		types.ErrEmptyValue, types.ErrInvalidValue, ocpi230http.ErrInvalidJSON,
 	)
 }
 

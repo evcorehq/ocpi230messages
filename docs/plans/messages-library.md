@@ -152,6 +152,8 @@ records the gap in the godoc, unless the table says otherwise.
 | The structure of the Invoice Reconciliation Receiver URL has no segments, but its tables require three for GET, PUT and DELETE | Follows the tables. POST has none |
 | Transport and format says "POST is not supported" for Client Owned Objects. Invoice Reconciliation calls itself one and has a POST | Has the POST |
 | The structure of the Hub Client Info list names `{locations_endpoint_url}` | Uses the endpoint URL of `hubclientinfo` |
+| The table of the PUT of a ClientInfo describes its parameters as those "of the eMSP sending this PUT request to the CPO system", but the Hub sends it | Follows the example and the table of the GET: they are those of the ClientInfo object, and must be the same in the body |
+| The example of a PUT of a ClientInfo has a comma after its last field, and no `last_updated`, which is required | Refuses it |
 | The method table of the Charging Profiles Sender Interface lists PUT twice, once as "n/a" | Has the PUT, which has its own section |
 | The example of GET ActiveChargingProfile has a `response_url` that is not escaped | Writes it escaped. Reads both, but an unescaped `&` ends the value |
 | Nothing says how to escape an identifier in a URL | Percent-encoding, as RFC 3986 defines |
@@ -217,7 +219,7 @@ Each task ends with `make check`, the godoc, the README and a line in
 - [x] **6. Sessions**, with the added charging periods and the preferences.
 - [x] **7. Tokens**, with the authorization request.
 - [x] **8. Tariffs and CDRs.**
-- [ ] **9. Invoice Reconciliation and Hub Client Info.**
+- [x] **9. Invoice Reconciliation and Hub Client Info.**
 
 ### Release v0.3.0: the modules with results
 

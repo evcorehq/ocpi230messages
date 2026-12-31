@@ -31,4 +31,5 @@ type Request interface {
 var (
 	_ Request = (*GetClientInfo)(nil)
 	_ Request = (*GetList)(nil)
+	_ Request = (*PutClientInfo)(nil)
 )
