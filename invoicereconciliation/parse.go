@@ -53,7 +53,7 @@ func ParseSender(method, path string, query url.Values) (GetList, error) {
 }
 
 // ParseReceiver reads a request to the Receiver Interface: a [GetRecord], a
-// [PostRecord] or a [DeleteRecord].
+// [PostRecord], a [PutRecord] or a [DeleteRecord].
 //
 // The path is the escaped part of the URL after the endpoint URL, as in
 // url.URL.EscapedPath, with or without a "/" in front. For a POST it is empty
@@ -63,11 +63,13 @@ func ParseSender(method, path string, query url.Values) (GetList, error) {
 //   - [ocpi230messages.ErrUnknownRequest] if the path has segments, but not
 //     three.
 //   - [ocpi230messages.ErrMethodNotAllowed] if the method is not POST for the
-//     endpoint, or not GET or DELETE for a record.
+//     endpoint, or not GET, PUT or DELETE for a record.
 //   - [ocpi230http.ErrInvalidJSON] if the body is not valid JSON.
 //
 // For any other fault it returns an error that joins one
-// *types.ValidationError for each parameter and field that is wrong.
+// *types.ValidationError for each parameter and field that is wrong. A
+// country_code, a party_id or an id in the body of a PUT that is not the same
+// as in the URL is wrong. The case makes no difference.
 //
 // Spec: OCPI 2.3.0 Edition 2, Invoice Reconciliation, Receiver Interface.
 //
@@ -81,7 +83,7 @@ func ParseReceiver(
 	case noSegments:
 		return readEndpoint(method, body)
 	case targetSegments:
-		return readRecord(method, segments)
+		return readRecord(method, segments, body)
 	default:
 		return nil, ocpi230messages.ErrUnknownRequest
 	}
@@ -103,12 +105,18 @@ func readEndpoint(method string, body json.RawMessage) (Request, error) {
 // readRecord reads a request for the record that segments name.
 //
 //nolint:ireturn // The method decides the type.
-func readRecord(method string, segments []string) (Request, error) {
+func readRecord(
+	method string, segments []string, body json.RawMessage,
+) (Request, error) {
 	switch method {
 	case http.MethodGet:
 		named, err := readTarget(getSection, segments)
 
 		return resultOf(GetRecord{target: named}, err)
+	case http.MethodPut:
+		found, err := readPutRecord(segments, body)
+
+		return resultOf(found, err)
 	case http.MethodDelete:
 		named, err := readTarget(deleteSection, segments)
 

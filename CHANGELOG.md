@@ -36,8 +36,9 @@ with the section names of Conventional Changelog. The project follows
   gave in the header `Location`.
 - `invoicereconciliation`: the request of the Sender Interface, GET list, and
   `ParseSender`, which reads it.
-- `invoicereconciliation`: the requests of the Receiver Interface, GET, POST
-  and DELETE, and `ParseReceiver`, which reads them.
+- `invoicereconciliation`: the requests of the Receiver Interface, GET, POST,
+  PUT and DELETE, and `ParseReceiver`, which reads them and checks the
+  identifiers in the body of a PUT against the URL.
 
 ### Bug Fixes
 
@@ -55,6 +56,8 @@ with the section names of Conventional Changelog. The project follows
 - A test does the same with the example URLs of the Sender Interface in the
   Tariffs chapter. Another checks that the example of the PUT is refused.
 - Tests do the same with the URLs and the example of the CDRs chapter.
+- A test does the same with the example URLs of the Sender Interface in the
+  Invoice Reconciliation chapter.
 - `internal/request` reads an optional parameter of a query. The public API does
   not change.
 - `internal/receiver` holds the code of the Receiver Interface that the modules

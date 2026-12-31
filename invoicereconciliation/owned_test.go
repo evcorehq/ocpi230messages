@@ -130,6 +130,7 @@ func TestParseReceiver_RefusesOtherRequests(t *testing.T) {
 func FuzzParseReceiver(f *testing.F) {
 	f.Add(http.MethodGet, recordPath, "")
 	f.Add(http.MethodGet, "/NL/TNM/..", "")
+	f.Add(http.MethodPut, recordPath, recordJSON)
 	f.Add(http.MethodPost, slash, recordJSON)
 	f.Add(http.MethodDelete, "/nl/tnm/%2F%3F", "")
 

@@ -15,12 +15,14 @@
 //
 // [ParseSender] reads a request to the Sender Interface, and [ParseReceiver]
 // one to the Receiver Interface. ParseReceiver returns one of the types of this
-// package, so use a type switch.
+// package, so use a type switch. It also checks that the record in the body of
+// a PUT is the one that the URL names.
 //
 // # Errors
 //
 // A path or a method that the interface does not define gives
 // ocpi230messages.ErrUnknownRequest or ocpi230messages.ErrMethodNotAllowed.
 // A body that is not valid JSON gives ocpi230http.ErrInvalidJSON. Every other
-// fault is a *types.ValidationError, and all faults come back at once.
+// fault is a *types.ValidationError, and all faults come back at once. A PUT
+// compares its URL with the object only when the body is valid.
 package invoicereconciliation
