@@ -17,6 +17,8 @@ with the section names of Conventional Changelog. The project follows
   of the URL.
 - `Patch` also changes a Session. `Apply` adds the `charging_periods` of the
   patch to the existing ones, as the spec says.
+- `tokens`: the GET list of the Sender Interface, and `ParseSender`, which reads
+  it.
 
 ### Build System
 

@@ -1,0 +1,180 @@
+//go:build !functional && !integration
+
+package tokens_test
+
+import (
+	"errors"
+	"net/http"
+	"net/url"
+	"reflect"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/evcorehq/ocpi230http"
+	"github.com/evcorehq/ocpi230messages"
+	"github.com/evcorehq/ocpi230messages/tokens"
+	types "github.com/evcorehq/ocpi230types"
+)
+
+const (
+	endpoint  = "https://www.server.com/ocpi/2.3.0/tokens"
+	limitName = "limit"
+	slash     = "/"
+
+	wantFormat = "got %v, %v, want %v"
+)
+
+// must returns value, or stops the test if there is an error.
+func must[T any](tb testing.TB) func(value T, err error) T {
+	tb.Helper()
+
+	return func(value T, err error) T {
+		tb.Helper()
+
+		if err != nil {
+			tb.Fatal(err)
+		}
+
+		return value
+	}
+}
+
+// checkFaults checks that err holds one error for each of fields, in order,
+// that wraps sentinel.
+func checkFaults(t *testing.T, err, sentinel error, fields ...string) {
+	t.Helper()
+
+	if !slices.EqualFunc(
+		types.ValidationErrors(err), fields,
+		func(fault *types.ValidationError, field string) bool {
+			return fault.Field == field && errors.Is(fault, sentinel)
+		},
+	) {
+		t.Errorf("got %v, want %v for %q", err, sentinel, fields)
+	}
+}
+
+// checkRequest checks the method, the URL and the body of a request.
+func checkRequest(
+	t *testing.T, got tokens.Request, method, path, body string,
+) {
+	t.Helper()
+
+	text, err := got.URL(must[types.URL](t)(types.NewURL(endpoint)))
+	if err != nil || text != endpoint+path {
+		t.Errorf("got the URL %s, %v, want %s", text, err, endpoint+path)
+	}
+
+	if got.Method() != method || string(got.Body()) != body {
+		t.Errorf("got %s, %s", got.Method(), got.Body())
+	}
+}
+
+// checkRefused checks that there is no request, and that err is one of kinds.
+func checkRefused(
+	t *testing.T, got tokens.Request, err error, kinds ...error,
+) {
+	t.Helper()
+
+	if got != nil || !slices.ContainsFunc(
+		kinds, func(kind error) bool { return errors.Is(err, kind) },
+	) {
+		t.Errorf("got %v with the error %v, want %v", got, err, kinds)
+	}
+}
+
+// checkSender reads path, with its query, and body, and checks that this gives
+// want.
+func checkSender(t *testing.T, want tokens.Request, path string) {
+	t.Helper()
+
+	address := must[*url.URL](t)(url.Parse(endpoint + path))
+
+	got, err := tokens.ParseSender(
+		want.Method(), strings.TrimPrefix(
+			address.EscapedPath(), "/ocpi/2.3.0/tokens",
+		), address.Query(), want.Body(),
+	)
+	if err != nil || !reflect.DeepEqual(got, want) {
+		t.Errorf(wantFormat, got, err, want)
+	}
+}
+
+func TestGetList_KeepsThePage(t *testing.T) {
+	t.Parallel()
+
+	for _, path := range []string{
+		"", "?date_from=2019-01-28T12%3A00%3A00Z&limit=100",
+	} {
+		address := must[*url.URL](t)(url.Parse(path))
+		page := must[ocpi230http.PageRequest](t)(
+			ocpi230http.ParsePageRequest(address.Query()),
+		)
+		sent := tokens.NewGetList(page)
+		checkRequest(t, sent, http.MethodGet, path, "")
+		checkSender(t, sent, path)
+		checkSender(t, sent, slash+path)
+
+		if !reflect.DeepEqual(sent.Page(), page) {
+			t.Errorf("got the page %v, want %v", sent.Page(), page)
+		}
+	}
+}
+
+func TestParseSender_ReportsAParameterThatIsWrong(t *testing.T) {
+	t.Parallel()
+
+	got, err := tokens.ParseSender(
+		http.MethodGet, "", url.Values{limitName: {"x"}}, nil,
+	)
+	checkRefused(t, got, err, types.ErrInvalidValue)
+	checkFaults(t, err, types.ErrInvalidValue, limitName)
+}
+
+func TestParseSender_RefusesOtherRequests(t *testing.T) {
+	t.Parallel()
+
+	for _, test := range []struct {
+		method, path string
+		want         error
+	}{
+		{http.MethodPost, "", ocpi230messages.ErrMethodNotAllowed},
+		{http.MethodGet, "/012345678", ocpi230messages.ErrUnknownRequest},
+	} {
+		got, err := tokens.ParseSender(test.method, test.path, nil, nil)
+		checkRefused(t, got, err, test.want)
+	}
+}
+
+func FuzzParseSender(f *testing.F) {
+	f.Add(http.MethodGet, "", "limit=1", "")
+	f.Add(http.MethodGet, slash, "limit=1&limit=2", "")
+
+	f.Fuzz(func(t *testing.T, method, path, rawQuery, body string) {
+		query, err := url.ParseQuery(rawQuery)
+		if err != nil {
+			return
+		}
+
+		got, err := tokens.ParseSender(method, path, query, []byte(body))
+		if err != nil {
+			checkRefused(t, got, err, parseErrors()...)
+
+			return
+		}
+
+		text := must[string](t)(
+			got.URL(must[types.URL](t)(types.NewURL(endpoint))),
+		)
+		checkSender(t, got, strings.TrimPrefix(text, endpoint))
+	})
+}
+
+// parseErrors returns the errors that ParseSender lists.
+func parseErrors() []error {
+	return []error{
+		ocpi230messages.ErrUnknownRequest, ocpi230messages.ErrMethodNotAllowed,
+		types.ErrEmptyValue, types.ErrInvalidValue,
+	}
+}
