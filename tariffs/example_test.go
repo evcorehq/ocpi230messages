@@ -45,6 +45,28 @@ func ExampleParseSender() {
 	// 50 <nil>
 }
 
+// A CPO deletes one of its Tariffs from the system of an eMSP.
+func ExampleNewDeleteTariff() {
+	endpoint, _ := types.NewURL("https://www.server.com/ocpi/2.3.0/tariffs")
+	countryCode, _ := types.NewCiString2("NL")
+	partyId, _ := types.NewCiString3("TNM")
+	tariffId, _ := types.NewCiString36("12")
+
+	request, err := tariffs.NewDeleteTariff(tariffs.DeleteTariffFields{
+		CountryCode: countryCode, PartyId: partyId, TariffId: tariffId,
+	})
+	if err != nil {
+		fmt.Println(err)
+
+		return
+	}
+
+	address, err := request.URL(endpoint)
+	fmt.Println(request.Method(), address, err)
+	// Output:
+	// DELETE https://www.server.com/ocpi/2.3.0/tariffs/NL/TNM/12 <nil>
+}
+
 // A CPO asks an eMSP for one of its Tariffs, to check it.
 func ExampleNewGetTariff() {
 	endpoint, _ := types.NewURL("https://www.server.com/ocpi/2.3.0/tariffs")
@@ -71,7 +93,7 @@ func ExampleNewGetTariff() {
 // endpoint URL.
 func ExampleParseReceiver() {
 	request, err := tariffs.ParseReceiver(
-		http.MethodGet, "/NL/TNM/12", nil,
+		http.MethodDelete, "/NL/TNM/12", nil,
 	)
 	if err != nil {
 		fmt.Println(err)
@@ -79,9 +101,14 @@ func ExampleParseReceiver() {
 		return
 	}
 
-	if get, isGet := request.(tariffs.GetTariff); isGet {
-		fmt.Println(get.CountryCode(), get.PartyId(), get.TariffId())
+	switch request := request.(type) {
+	case tariffs.GetTariff:
+		fmt.Println("retrieve", request.TariffId())
+	case tariffs.DeleteTariff:
+		fmt.Println("delete", request.TariffId())
+	default:
+		fmt.Println(request.Method())
 	}
 	// Output:
-	// NL TNM 12
+	// delete 12
 }

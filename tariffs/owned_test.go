@@ -51,6 +51,9 @@ func TestOwnedRequests_RoundTrip(t *testing.T) {
 		http.MethodGet: must[tariffs.GetTariff](t)(
 			tariffs.NewGetTariff(fields),
 		),
+		http.MethodDelete: must[tariffs.DeleteTariff](t)(
+			tariffs.NewDeleteTariff(tariffs.DeleteTariffFields(fields)),
+		),
 	} {
 		checkRequest(t, sent, method, tariffPath, "")
 		checkReceived(t, sent, tariffPath)
@@ -79,9 +82,10 @@ func TestReceiver_NeedsEachParameter(t *testing.T) {
 	var fields tariffs.GetTariffFields
 
 	_, getErr := tariffs.NewGetTariff(fields)
+	_, deleteErr := tariffs.NewDeleteTariff(tariffs.DeleteTariffFields(fields))
 	_, readErr := tariffs.ParseReceiver(http.MethodGet, "///", nil)
 
-	for _, err := range []error{getErr, readErr} {
+	for _, err := range []error{getErr, deleteErr, readErr} {
 		checkFaults(
 			t, err, types.ErrEmptyValue,
 			countryCodeName, partyIdName, tariffIdName,
@@ -97,14 +101,14 @@ func TestParseReceiver_RefusesOtherRequests(t *testing.T) {
 		want         error
 	}{
 		{http.MethodGet, "", ocpi230messages.ErrUnknownRequest},
-		{http.MethodGet, "/NL/TNM", ocpi230messages.ErrUnknownRequest},
+		{http.MethodDelete, "/NL/TNM", ocpi230messages.ErrUnknownRequest},
 		{
-			http.MethodGet, tariffPath + slash,
+			http.MethodDelete, tariffPath + slash,
 			ocpi230messages.ErrUnknownRequest,
 		},
 		{http.MethodPost, tariffPath, ocpi230messages.ErrMethodNotAllowed},
 		{http.MethodPatch, tariffPath, ocpi230messages.ErrMethodNotAllowed},
-		{http.MethodGet, "/NLD/TNM/12", types.ErrInvalidValue},
+		{http.MethodDelete, "/NLD/TNM/12", types.ErrInvalidValue},
 	} {
 		got, err := tariffs.ParseReceiver(test.method, test.path, nil)
 		if got != nil {
@@ -118,7 +122,7 @@ func TestParseReceiver_RefusesOtherRequests(t *testing.T) {
 func FuzzParseReceiver(f *testing.F) {
 	f.Add(http.MethodGet, tariffPath, "")
 	f.Add(http.MethodGet, "/NL/TNM/..", "")
-	f.Add(http.MethodGet, "/nl/tnm/%2F%3F", "")
+	f.Add(http.MethodDelete, "/nl/tnm/%2F%3F", "")
 
 	f.Fuzz(checkReceiver)
 }
