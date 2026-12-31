@@ -51,8 +51,8 @@ func ParseSender(method, path string, query url.Values) (GetList, error) {
 	return NewGetList(page), nil
 }
 
-// ParseReceiver reads a request to the Receiver Interface: a [GetTariff] or a
-// [DeleteTariff].
+// ParseReceiver reads a request to the Receiver Interface: a [GetTariff], a
+// [PutTariff] or a [DeleteTariff].
 //
 // The path is the escaped part of the URL after the endpoint URL, as in
 // url.URL.EscapedPath, with or without a "/" in front. A GET or a DELETE
@@ -61,15 +61,21 @@ func ParseSender(method, path string, query url.Values) (GetList, error) {
 // It returns an error that wraps:
 //   - [ocpi230messages.ErrUnknownRequest] if the path does not have three
 //     segments.
-//   - [ocpi230messages.ErrMethodNotAllowed] if the method is not GET or DELETE.
+//   - [ocpi230messages.ErrMethodNotAllowed] if the method is not GET, PUT or
+//     DELETE.
+//   - [ocpi230http.ErrInvalidJSON] if the body is not valid JSON.
 //
 // For any other fault it returns an error that joins one
-// *types.ValidationError for each parameter that is wrong.
+// *types.ValidationError for each parameter and field that is wrong. A
+// country_code, a party_id or an id in the body that is not the same as in the
+// URL is wrong. The case makes no difference.
 //
 // Spec: OCPI 2.3.0 Edition 2, Tariffs, Receiver Interface.
 //
 //nolint:ireturn // The method decides the type.
-func ParseReceiver(method, path string, _ json.RawMessage) (Request, error) {
+func ParseReceiver(
+	method, path string, body json.RawMessage,
+) (Request, error) {
 	segments := request.Segments(path)
 	if len(segments) != targetSegments {
 		return nil, ocpi230messages.ErrUnknownRequest
@@ -80,6 +86,10 @@ func ParseReceiver(method, path string, _ json.RawMessage) (Request, error) {
 		named, err := readTarget(getSection, segments)
 
 		return resultOf(GetTariff{target: named}, err)
+	case http.MethodPut:
+		found, err := readPutTariff(segments, body)
+
+		return resultOf(found, err)
 	case http.MethodDelete:
 		named, err := readTarget(deleteSection, segments)
 

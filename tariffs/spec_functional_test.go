@@ -3,10 +3,13 @@
 package tariffs_test
 
 import (
+	"bytes"
+	"io/fs"
 	"net/http"
 	"net/url"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -94,4 +97,58 @@ func withZone(query url.Values) url.Values {
 	}
 
 	return query
+}
+
+// TestSpecPut reads the example of the PUT. It has no last_updated, which is
+// required. With one, the owner in its URL is still not the one in its body.
+func TestSpecPut(t *testing.T) {
+	t.Parallel()
+
+	const (
+		pathGroup = 1
+		fileGroup = 2
+		once      = 1
+	)
+
+	spec := os.DirFS("../testdata/spec")
+
+	chapter, err := fs.ReadFile(spec, "mod_tariffs.asciidoc")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	example := regexp.MustCompile(
+		`PUT To URL: https://\S+/tariffs(\S+)\s+include::(\S+)\[]`,
+	).FindStringSubmatch(string(chapter))
+	if example == nil {
+		t.Fatal("the chapter has no example of a PUT")
+	}
+
+	body, err := fs.ReadFile(spec, example[fileGroup])
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	checkRefusedPut(t, example[pathGroup], body, "last_updated")
+
+	body = bytes.Replace(
+		body, []byte("{"),
+		[]byte(`{"last_updated": "2024-05-02T14:15:01Z",`), once,
+	)
+	checkRefusedPut(t, example[pathGroup], body, "country_code", "party_id")
+}
+
+// checkRefusedPut checks that the PUT has a fault in each of fields, in order.
+func checkRefusedPut(t *testing.T, path string, body []byte, fields ...string) {
+	t.Helper()
+
+	_, err := tariffs.ParseReceiver(http.MethodPut, path, body)
+	if !slices.EqualFunc(
+		types.ValidationErrors(err), fields,
+		func(fault *types.ValidationError, field string) bool {
+			return fault.Field == field
+		},
+	) {
+		t.Errorf("got %v, want faults of %q", err, fields)
+	}
 }

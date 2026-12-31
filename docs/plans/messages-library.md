@@ -158,6 +158,7 @@ records the gap in the godoc, unless the table says otherwise.
 | The identifiers `.` and `..` are valid CiStrings, but HTTP software removes such segments | Refuses to build the URL, because the request would reach another object |
 | An empty text is a valid CiString, but as a segment of a URL it names no object | An error, when the URL is built and when it is read |
 | The example of a PUT, "add an EVSE", leaves out required fields of the Connector, and its `physical_reference` is a number | Refuses it: "When not all required fields are specified, the object may be discarded" |
+| The example of a PUT of a Tariff has `NL/TNM` in its URL and `DE` and `ALL` in its body, and no `last_updated`, which is required | Refuses it: "This SHALL be the same value" |
 | Country codes and identifiers ignore case, but nothing says so for a URL | Compares body and URL without case |
 
 ## Inputs that need a test

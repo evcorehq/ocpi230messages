@@ -14,6 +14,7 @@ and reads a text field of a body.
 
 | Name | What it is |
 | --- | --- |
+| [`CloneUnknown`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/internal/request#CloneUnknown) | CloneUnknown returns a copy of the fields that shares no bytes with them. |
 | [`Match`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/internal/request#Match) | Match returns a \*types.ValidationError that wraps types.ErrInvalidValue if inBody is not the same as inURL, ignoring case. |
 | [`Read`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/internal/request#Read) | Read returns the value of a segment of a path, created with create. |
 | [`ReadQuery`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/internal/request#ReadQuery) | ReadQuery returns the value of an optional parameter of a query, created with create, or the zero value if the query does not have it. |
