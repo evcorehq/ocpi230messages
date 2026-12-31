@@ -46,3 +46,49 @@ func ExampleParseSender() {
 	// Output:
 	// 50 <nil>
 }
+
+// A CPO asks an eMSP for one of its records, to check it.
+func ExampleNewGetRecord() {
+	endpoint, _ := types.NewURL(
+		"https://ocpi.server.com/2.3.0/invoicereconciliation",
+	)
+	countryCode, _ := types.NewCiString2("NL")
+	partyId, _ := types.NewCiString3("TNM")
+	id, _ := types.NewCiString36("12")
+
+	request, err := invoicereconciliation.NewGetRecord(
+		invoicereconciliation.GetRecordFields{
+			CountryCode: countryCode, PartyId: partyId, Id: id,
+		},
+	)
+	if err != nil {
+		fmt.Println(err)
+
+		return
+	}
+
+	address, err := request.URL(endpoint)
+	fmt.Println(request.Method(), address, err)
+	// Output:
+	// GET https://ocpi.server.com/2.3.0/invoicereconciliation/NL/TNM/12 <nil>
+}
+
+// An eMSP reads a request. The path is the part of the URL after its own
+// endpoint URL.
+func ExampleParseReceiver() {
+	request, err := invoicereconciliation.ParseReceiver(
+		http.MethodGet, "/NL/TNM/12", nil,
+	)
+	if err != nil {
+		fmt.Println(err)
+
+		return
+	}
+
+	get, isGet := request.(invoicereconciliation.GetRecord)
+	if isGet {
+		fmt.Println(get.CountryCode(), get.PartyId(), get.Id())
+	}
+	// Output:
+	// NL TNM 12
+}

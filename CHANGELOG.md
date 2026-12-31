@@ -36,6 +36,8 @@ with the section names of Conventional Changelog. The project follows
   gave in the header `Location`.
 - `invoicereconciliation`: the request of the Sender Interface, GET list, and
   `ParseSender`, which reads it.
+- `invoicereconciliation`: the GET of the Receiver Interface, and
+  `ParseReceiver`, which reads it.
 
 ### Bug Fixes
 

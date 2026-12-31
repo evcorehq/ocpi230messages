@@ -59,6 +59,14 @@ Output:
 GET https://www.server.com/ocpi/2.3.0/invoicereconciliation?limit=100 <nil>
 ```
 
+## GetRecordFields
+
+| Field | Type | What it holds |
+| --- | --- | --- |
+| `CountryCode` | `types.CiString2` | CountryCode is country_code, required: "Country code of the CPO requesting data from the eMSP system." |
+| `PartyId` | `types.CiString3` | PartyId is party_id, required: "Party ID (Provider ID) of the CPO requesting data from the eMSP system." |
+| `Id` | `types.CiString36` | Id is id, required: "Identifier of the InvoiceReconciliationRecord object to retrieve." |
+
 ## Reference
 
 | Name | What it is |
@@ -66,7 +74,11 @@ GET https://www.server.com/ocpi/2.3.0/invoicereconciliation?limit=100 <nil>
 | [`GetList`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/invoicereconciliation#GetList) | GetList is the request for a page of the InvoiceReconciliationRecords of a party, on the Sender Interface. |
 | [`NewGetList`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/invoicereconciliation#NewGetList) | NewGetList creates a GetList. |
 | [`ParseSender`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/invoicereconciliation#ParseSender) | ParseSender reads a request to the Sender Interface, which is always a GetList. |
+| [`GetRecord`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/invoicereconciliation#GetRecord) | GetRecord is the request of a party for one of its InvoiceReconciliationRecords in the system of the other party, on the Receiver Interface. |
+| [`NewGetRecord`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/invoicereconciliation#NewGetRecord) | NewGetRecord creates a GetRecord. |
+| [`GetRecordFields`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/invoicereconciliation#GetRecordFields) | GetRecordFields holds the fields of a GetRecord. |
 | [`Request`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/invoicereconciliation#Request) | Request is a request of the Invoice Reconciliation module. |
+| [`ParseReceiver`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/invoicereconciliation#ParseReceiver) | ParseReceiver reads a request to the Receiver Interface: a GetRecord. |
 
 The full reference is on [pkg.go.dev](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/invoicereconciliation).
 This package is part of [`ocpi230messages`](../README.md).
