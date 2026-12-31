@@ -13,13 +13,10 @@ with the section names of Conventional Changelog. The project follows
 - `sessions`: the requests of the Sender Interface, GET list and PUT charging
   preferences, and `ParseSender`, which reads them. A list needs `date_from`.
 
-### Tests
+### Build System
 
 - A test reads the example URLs of the Sender Interface in the Sessions chapter
   of the spec, and builds them again.
-
-### Code Refactoring
-
 - `internal/receiver` holds the code of the Receiver Interface that the modules
   share. The public API does not change.
 
