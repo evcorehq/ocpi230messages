@@ -26,7 +26,7 @@ func TestGetToken_RoundTrips(t *testing.T) {
 
 	country := must[types.CiString2](t)(types.NewCiString2("NL"))
 	party := must[types.CiString3](t)(types.NewCiString3("TNM"))
-	uid := newUid(t, "012345678")
+	uid := newUid(t)
 
 	for _, test := range []struct {
 		kind, want types.TokenType
