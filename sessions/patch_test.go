@@ -106,6 +106,6 @@ func TestPatchSession_ReportsEveryFault(t *testing.T) {
 		t, err, types.ErrInvalidValue, countryCodeName, lastUpdatedName, idName,
 	)
 
-	_, err = sessions.ParseReceiver(http.MethodPatch, sessionPath, nil)
-	checkRefused(t, nil, err, ocpi230http.ErrInvalidJSON)
+	got, err := sessions.ParseReceiver(http.MethodPatch, sessionPath, nil)
+	checkRefused(t, got, err, ocpi230http.ErrInvalidJSON)
 }
