@@ -15,6 +15,11 @@ with the section names of Conventional Changelog. The project follows
 - `sessions`: GET and PUT of the Receiver Interface, and `ParseReceiver`, which
   reads them and checks that the body has the identifiers of the URL.
 
+### Tests
+
+- A test reads the example URLs of the Sender Interface in the Sessions chapter
+  of the spec, and builds them again.
+
 ## [v0.1.0] - 2026-12-30
 
 ### Features
