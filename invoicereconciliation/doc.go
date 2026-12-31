@@ -6,12 +6,15 @@
 //
 // # Sending
 //
-// Create a request with [NewGetList]. Its URL method takes the endpoint URL,
-// from the version details of the other platform, and adds the parameters.
+// Create a request, for example with [NewGetRecord]. Its URL method joins the
+// endpoint URL, from the version details of the other platform, with the
+// identifiers. Its Body method returns the JSON to send, or nil.
 //
 // # Receiving
 //
-// [ParseSender] reads a request to the Sender Interface.
+// [ParseSender] reads a request to the Sender Interface, and [ParseReceiver]
+// one to the Receiver Interface. ParseReceiver returns one of the types of this
+// package, so use a type switch.
 //
 // # Errors
 //
