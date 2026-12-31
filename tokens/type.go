@@ -21,10 +21,11 @@ func (t typeParameter) Type() types.TokenType {
 	return types.TokenType(t)
 }
 
-// query returns the query of the URL.
+// query returns the query of the URL. Without a type it has the name alone, so
+// that request.URL refuses an endpoint URL with a type.
 func (t typeParameter) query() url.Values {
 	if t == "" {
-		return nil
+		return url.Values{typeName: nil}
 	}
 
 	return url.Values{typeName: {string(t)}}

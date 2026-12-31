@@ -19,11 +19,11 @@ const (
 	tokenUidName  = "token_uid"
 )
 
-// newUid returns the CiString(36) in text.
-func newUid(tb testing.TB, text string) types.CiString36 {
+// newUid returns the uid in authorizePath.
+func newUid(tb testing.TB) types.CiString36 {
 	tb.Helper()
 
-	return must[types.CiString36](tb)(types.NewCiString36(text))
+	return must[types.CiString36](tb)(types.NewCiString36("012345678"))
 }
 
 // newLocation returns the LocationReferences in locationBody.
@@ -49,14 +49,14 @@ func TestPostAuthorize_NamesTheToken(t *testing.T) {
 	}{
 		{
 			tokens.PostAuthorizeFields{
-				TokenUid: newUid(t, "012345678"),
+				TokenUid: newUid(t),
 				Type:     "", LocationReferences: nil,
 			},
 			types.TokenTypeRFID, authorizePath, "",
 		},
 		{
 			tokens.PostAuthorizeFields{
-				TokenUid:           newUid(t, "012345678"),
+				TokenUid:           newUid(t),
 				Type:               types.TokenTypeAppUser,
 				LocationReferences: newLocation(t),
 			},
@@ -85,4 +85,43 @@ func TestPostAuthorize_NeedsAToken(t *testing.T) {
 
 	_, err := tokens.NewPostAuthorize(fields)
 	checkFaults(t, err, types.ErrEmptyValue, tokenUidName)
+}
+
+// The type of the endpoint URL would name another Token, also if the request
+// has no type.
+func TestPostAuthorize_RefusesATypeInTheEndpoint(t *testing.T) {
+	t.Parallel()
+
+	for _, kind := range []types.TokenType{"", types.TokenTypeRFID} {
+		sent := must[tokens.PostAuthorize](t)(
+			tokens.NewPostAuthorize(tokens.PostAuthorizeFields{
+				TokenUid: newUid(t),
+				Type:     kind, LocationReferences: nil,
+			}),
+		)
+
+		_, err := sent.URL(
+			must[types.URL](t)(types.NewURL(endpoint + "?type=APP_USER")),
+		)
+		checkFaults(t, err, types.ErrInvalidValue, "type")
+	}
+}
+
+func TestPostAuthorize_KeepsTheQueryOfTheEndpoint(t *testing.T) {
+	t.Parallel()
+
+	sent := must[tokens.PostAuthorize](t)(
+		tokens.NewPostAuthorize(tokens.PostAuthorizeFields{
+			TokenUid: newUid(t),
+			Type:     "", LocationReferences: nil,
+		}),
+	)
+
+	got, err := sent.URL(
+		must[types.URL](t)(types.NewURL(endpoint + "?country=NL")),
+	)
+	if want := endpoint + authorizePath + "?country=NL"; err != nil ||
+		got != want {
+		t.Errorf(wantFormat, got, err, want)
+	}
 }
