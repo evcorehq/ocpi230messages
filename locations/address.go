@@ -4,21 +4,18 @@ import (
 	"errors"
 	"slices"
 
+	"github.com/evcorehq/ocpi230messages/internal/receiver"
 	"github.com/evcorehq/ocpi230messages/internal/request"
 	types "github.com/evcorehq/ocpi230types"
 )
 
 const (
-	countryCodeName = "country_code"
-	partyIdName     = "party_id"
 	locationIdName  = "location_id"
 	evseUidName     = "evse_uid"
 	connectorIdName = "connector_id"
 	idName          = "id"
 	uidName         = "uid"
 
-	ciString2Type  = "CiString(2)"
-	ciString3Type  = "CiString(3)"
 	ciString36Type = "CiString(36)"
 
 	getObjectSection = "Locations, GET Object: Request Parameters"
@@ -26,10 +23,6 @@ const (
 	putSection       = "Locations, Receiver Interface, PUT Method"
 	patchSection     = "Locations, Receiver Interface, PATCH Method"
 
-	countryCodeSegment = 0
-	partyIdSegment     = 1
-	// ownerSegments is the number of segments that name the owner.
-	ownerSegments = 2
 	// noSegments is the number of segments of the path of a list.
 	noSegments = 0
 	// locationSegments, evseSegments and connectorSegments are the numbers of
@@ -39,42 +32,9 @@ const (
 	connectorSegments = 3
 )
 
-// owner is the party that owns a Client Owned Object.
-type owner struct {
-	countryCode types.CiString2
-	partyId     types.CiString3
-}
-
-// parameters returns the segments that name the owner.
-func (o owner) parameters() []request.Parameter {
-	return []request.Parameter{
-		{
-			Name: countryCodeName, Type: ciString2Type,
-			Value: o.countryCode.Value(),
-		},
-		{Name: partyIdName, Type: ciString3Type, Value: o.partyId.Value()},
-	}
-}
-
-// readOwner returns the owner in the first segments, which are at least
-// ownerSegments.
-func readOwner(section string, segments []string) (owner, error) {
-	countryCode, countryErr := request.Read(section, request.Parameter{
-		Name: countryCodeName, Type: ciString2Type,
-		Value: segments[countryCodeSegment],
-	}, types.NewCiString2)
-	partyId, partyErr := request.Read(section, request.Parameter{
-		Name: partyIdName, Type: ciString3Type,
-		Value: segments[partyIdSegment],
-	}, types.NewCiString3)
-
-	return owner{countryCode: countryCode, partyId: partyId},
-		errors.Join(countryErr, partyErr)
-}
-
 // target is the object that a PUT or a PATCH request changes.
 type target struct {
-	owner owner
+	owner receiver.Owner
 	path  objectPath
 }
 
@@ -84,17 +44,17 @@ func (t target) URL(endpoint types.URL) (string, error) {
 }
 
 // CountryCode returns the parameter country_code.
-func (t target) CountryCode() types.CiString2 { return t.owner.countryCode }
+func (t target) CountryCode() types.CiString2 { return t.owner.CountryCode }
 
 // PartyId returns the parameter party_id.
-func (t target) PartyId() types.CiString3 { return t.owner.partyId }
+func (t target) PartyId() types.CiString3 { return t.owner.PartyId }
 
 // LocationId returns the parameter location_id.
 func (t target) LocationId() types.CiString36 { return t.path.locationId }
 
 // parameters returns every segment of the URL.
 func (t target) parameters() []request.Parameter {
-	return slices.Concat(t.owner.parameters(), t.path.parameters())
+	return slices.Concat(t.owner.Parameters(), t.path.parameters())
 }
 
 func (target) sealed() {}

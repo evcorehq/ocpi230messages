@@ -2,6 +2,7 @@ package locations
 
 import (
 	"github.com/evcorehq/ocpi230messages"
+	"github.com/evcorehq/ocpi230messages/internal/receiver"
 	"github.com/evcorehq/ocpi230messages/internal/request"
 	types "github.com/evcorehq/ocpi230types"
 )
@@ -33,7 +34,9 @@ type PatchConnector struct{ patch[types.Connector] }
 // [NewPatchLocation], but of the identifiers in the Patch it checks the id.
 func NewPatchConnector(fields PatchConnectorFields) (PatchConnector, error) {
 	created, err := newPatch(target{
-		owner: owner{countryCode: fields.CountryCode, partyId: fields.PartyId},
+		owner: receiver.Owner{
+			CountryCode: fields.CountryCode, PartyId: fields.PartyId,
+		},
 		path: objectPath{
 			locationId: fields.LocationId, evseUid: &fields.EvseUid,
 			connectorId: &fields.ConnectorId,
@@ -54,8 +57,8 @@ func (p PatchConnector) ConnectorId() types.CiString36 {
 }
 
 // matchConnectorPatch checks the id.
-func matchConnectorPatch(named target, body bodyFields) error {
-	return matchField(request.Field{
+func matchConnectorPatch(named target, body receiver.Fields) error {
+	return receiver.MatchField(patchSection, request.Field{
 		Name: idName, Type: ciString36Type, Value: body.Field(idName),
 	}, *named.path.connectorId, types.NewCiString36)
 }

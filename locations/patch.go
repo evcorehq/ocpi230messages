@@ -5,8 +5,8 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/evcorehq/ocpi230http"
 	"github.com/evcorehq/ocpi230messages"
+	"github.com/evcorehq/ocpi230messages/internal/receiver"
 	"github.com/evcorehq/ocpi230messages/internal/request"
 	types "github.com/evcorehq/ocpi230types"
 )
@@ -19,27 +19,9 @@ type patch[T ocpi230messages.Patchable] struct {
 	changes ocpi230messages.Patch[T]
 }
 
-// bodyFields is the body of a PATCH request, as [ocpi230messages.Patch] gives
-// it: Field returns nil if a field is missing or null.
-type bodyFields interface {
-	Field(name string) json.RawMessage
-}
-
-// rawFields holds the fields of a body that [ocpi230messages.NewPatch] refuses.
-type rawFields map[string]json.RawMessage
-
-// Field returns the JSON value of a field, or nil if it is missing or null.
-func (f rawFields) Field(name string) json.RawMessage {
-	if string(f[name]) == request.Null {
-		return nil
-	}
-
-	return f[name]
-}
-
 // matcher returns an error for each identifier in the body that is not the same
 // as in the URL. An identifier that is missing or null is not checked.
-type matcher func(named target, body bodyFields) error
+type matcher func(named target, body receiver.Fields) error
 
 // newPatch creates a patch for the object that named names.
 func newPatch[T ocpi230messages.Patchable](
@@ -99,7 +81,9 @@ type PatchLocation struct{ patch[types.Location] }
 // is not the same as the parameter wraps [types.ErrInvalidValue].
 func NewPatchLocation(fields PatchLocationFields) (PatchLocation, error) {
 	created, err := newPatch(target{
-		owner: owner{countryCode: fields.CountryCode, partyId: fields.PartyId},
+		owner: receiver.Owner{
+			CountryCode: fields.CountryCode, PartyId: fields.PartyId,
+		},
 		path: objectPath{
 			locationId: fields.LocationId, evseUid: nil, connectorId: nil,
 		},
@@ -133,7 +117,9 @@ type PatchEVSE struct{ patch[types.EVSE] }
 // [NewPatchLocation], but of the identifiers in the Patch it checks the uid.
 func NewPatchEVSE(fields PatchEVSEFields) (PatchEVSE, error) {
 	created, err := newPatch(target{
-		owner: owner{countryCode: fields.CountryCode, partyId: fields.PartyId},
+		owner: receiver.Owner{
+			CountryCode: fields.CountryCode, PartyId: fields.PartyId,
+		},
 		path: objectPath{
 			locationId: fields.LocationId, evseUid: &fields.EvseUid,
 			connectorId: nil,
@@ -149,52 +135,30 @@ func (p PatchEVSE) EvseUid() types.CiString36 {
 }
 
 // matchLocationPatch checks the country_code, the party_id and the id.
-func matchLocationPatch(named target, body bodyFields) error {
+func matchLocationPatch(named target, body receiver.Fields) error {
 	return errors.Join(
-		matchField(request.Field{
-			Name: countryCodeName, Type: ciString2Type,
-			Value: body.Field(countryCodeName),
-		}, named.owner.countryCode, types.NewCiString2),
-		matchField(request.Field{
-			Name: partyIdName, Type: ciString3Type,
-			Value: body.Field(partyIdName),
-		}, named.owner.partyId, types.NewCiString3),
-		matchField(request.Field{
+		named.owner.MatchFields(patchSection, body),
+		receiver.MatchField(patchSection, request.Field{
 			Name: idName, Type: ciString36Type, Value: body.Field(idName),
 		}, named.path.locationId, types.NewCiString36),
 	)
 }
 
 // matchEVSEPatch checks the uid.
-func matchEVSEPatch(named target, body bodyFields) error {
-	return matchField(request.Field{
+func matchEVSEPatch(named target, body receiver.Fields) error {
+	return receiver.MatchField(patchSection, request.Field{
 		Name: uidName, Type: ciString36Type, Value: body.Field(uidName),
 	}, *named.path.evseUid, types.NewCiString36)
-}
-
-// matchField returns an error if the field has a value that is not the same as
-// inURL. So a PATCH cannot rename an object.
-func matchField[T request.Text[T]](
-	field request.Field, inURL T, create func(value string) (T, error),
-) error {
-	if field.Value == nil {
-		return nil
-	}
-
-	inBody, err := request.ReadText(patchSection, field, create)
-	if err != nil {
-		return err
-	}
-
-	return request.Match(field.Name, field.Type, patchSection, inURL, inBody)
 }
 
 // readPatch creates a patch from a request that was received.
 func readPatch[T ocpi230messages.Patchable](
 	segments []string, body json.RawMessage, match matcher,
 ) (patch[T], error) {
-	party, ownerErr := readOwner(patchSection, segments)
-	path, pathErr := readObjectPath(patchSection, segments[ownerSegments:])
+	party, ownerErr := receiver.ReadOwner(patchSection, segments)
+	path, pathErr := readObjectPath(
+		patchSection, segments[receiver.OwnerSegments:],
+	)
 	changes, bodyErr := ocpi230messages.NewPatch[T](body)
 
 	named := target{owner: party, path: path}
@@ -202,28 +166,12 @@ func readPatch[T ocpi230messages.Patchable](
 	// Only one of them has fields: changes has none if NewPatch refused body.
 	err := errors.Join(
 		ownerErr, pathErr, bodyErr,
-		match(named, changes), match(named, refusedFields(body, bodyErr)),
+		match(named, changes),
+		match(named, receiver.RefusedFields(body, bodyErr)),
 	)
 	if err != nil {
 		return patch[T]{}, err
 	}
 
 	return patch[T]{target: named, changes: changes}, nil
-}
-
-// refusedFields returns the fields of a body that NewPatch refused only for its
-// last_updated, so that the other faults come back too. It returns none for any
-// other body.
-func refusedFields(body json.RawMessage, bodyErr error) rawFields {
-	if bodyErr == nil || errors.Is(bodyErr, ocpi230http.ErrInvalidJSON) {
-		return nil
-	}
-
-	var fields rawFields
-
-	if json.Unmarshal(body, &fields) != nil {
-		return nil
-	}
-
-	return fields
 }
