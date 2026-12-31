@@ -69,6 +69,31 @@ func TestPutTariff_KeepsTheReceivedBody(t *testing.T) {
 	}
 }
 
+func TestPutTariff_UnknownIsACopy(t *testing.T) {
+	t.Parallel()
+
+	body := strings.Replace(tariffJSON, `{`, `{ "vendor": 1, `, once)
+
+	received := must[tariffs.Request](t)(
+		tariffs.ParseReceiver(http.MethodPut, "/NL/TNM/12", []byte(body)),
+	)
+
+	got, isPut := received.(tariffs.PutTariff)
+	if !isPut {
+		t.Fatalf("got %T", received)
+	}
+
+	for _, field := range got.Unknown() {
+		clear(field.Value)
+	}
+
+	for _, field := range got.Unknown() {
+		if string(field.Value) != "1" {
+			t.Errorf("got %q, want the value as received", field.Value)
+		}
+	}
+}
+
 func TestPutTariff_RefusesAnotherObject(t *testing.T) {
 	t.Parallel()
 
