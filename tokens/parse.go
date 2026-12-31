@@ -7,6 +7,7 @@ import (
 
 	"github.com/evcorehq/ocpi230http"
 	"github.com/evcorehq/ocpi230messages"
+	"github.com/evcorehq/ocpi230messages/internal/receiver"
 	"github.com/evcorehq/ocpi230messages/internal/request"
 )
 
@@ -18,6 +19,9 @@ const (
 	authorizeSegments = 2
 	tokenSegment      = 0
 	suffixSegment     = 1
+	// targetSegments is the number of segments that name a Token on the
+	// Receiver Interface: the owner and the Token.
+	targetSegments = receiver.OwnerSegments + 1
 )
 
 // ParseSender reads a request to the Sender Interface: a [GetList] or a
@@ -60,6 +64,41 @@ func ParseSender(
 	}
 }
 
+// ParseReceiver reads a request to the Receiver Interface: a [GetToken].
+//
+// The path is the escaped part of the URL after the endpoint URL, as in
+// url.URL.EscapedPath, with or without a "/" in front. The query is that of the
+// URL. A GET request has no body, so its body is ignored.
+//
+// It returns an error that wraps:
+//   - [ocpi230messages.ErrUnknownRequest] if the path does not have three
+//     segments.
+//   - [ocpi230messages.ErrMethodNotAllowed] if the method is not GET.
+//
+// For any other fault it returns an error that joins one
+// *types.ValidationError for each parameter that is wrong.
+//
+// Spec: OCPI 2.3.0 Edition 2, Tokens, Receiver Interface.
+//
+//nolint:ireturn // The method decides the type.
+func ParseReceiver(
+	method, path string, query url.Values, _ json.RawMessage,
+) (Request, error) {
+	segments := request.Segments(path)
+	if len(segments) != targetSegments {
+		return nil, ocpi230messages.ErrUnknownRequest
+	}
+
+	switch method {
+	case http.MethodGet:
+		found, err := readGetToken(segments, query)
+
+		return resultOf(found, err)
+	default:
+		return nil, ocpi230messages.ErrMethodNotAllowed
+	}
+}
+
 // isAuthorize tells if segments, which are still escaped, are the path of the
 // authorization of a Token.
 func isAuthorize(segments []string) bool {
@@ -87,7 +126,7 @@ func readGetList(method string, query url.Values) (Request, error) {
 
 // resultOf returns found, or nil if there is an error.
 //
-//nolint:ireturn // ParseSender returns the interface.
+//nolint:ireturn // ParseSender and ParseReceiver return the interface.
 func resultOf(found Request, err error) (Request, error) {
 	if err != nil {
 		return nil, err

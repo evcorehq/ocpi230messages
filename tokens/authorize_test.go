@@ -73,7 +73,7 @@ func TestPostAuthorize_RoundTrips(t *testing.T) {
 			tokens.NewPostAuthorize(test.fields),
 		)
 		checkRequest(t, sent, http.MethodPost, test.path, test.body)
-		checkSender(t, sent, test.path)
+		checkRead(t, tokens.ParseSender, sent, test.path)
 
 		if sent.TokenUid() != test.fields.TokenUid ||
 			sent.Type() != test.wantType || !reflect.DeepEqual(
