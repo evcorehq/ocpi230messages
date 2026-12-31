@@ -13,6 +13,11 @@ with the section names of Conventional Changelog. The project follows
 - `sessions`: the requests of the Sender Interface, GET list and PUT charging
   preferences, and `ParseSender`, which reads them. A list needs `date_from`.
 
+### Tests
+
+- A test reads the example URLs of the Sender Interface in the Sessions chapter
+  of the spec, and builds them again.
+
 ## [v0.1.0] - 2026-12-30
 
 ### Features
