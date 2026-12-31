@@ -144,7 +144,11 @@ type PutToken struct {
 func NewPutToken(token types.Token) (PutToken, error) {
 	named := targetOf(token)
 
-	err := request.Require(putSection, named.parameters()...)
+	err := request.Require(putSection, append(
+		named.parameters(), request.Parameter{
+			Name: typeName, Type: tokenTypeType, Value: token.Type().String(),
+		},
+	)...)
 	if err != nil {
 		return PutToken{}, err
 	}
