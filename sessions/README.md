@@ -7,7 +7,8 @@ import "github.com/evcorehq/ocpi230messages/sessions"
 Package sessions has the requests of the Sessions module of OCPI 2.3.0 Edition
 2: their method, URL, parameters and body.
 
-The package is in development. It has the requests of the Sender Interface.
+The package is in development. It has the requests of the Sender Interface, and
+GET and PUT of the Receiver Interface.
 
 The package reference also explains:
 
@@ -61,6 +62,14 @@ Output:
 GET https://www.server.com/ocpi/2.3.0/sessions?date_from=2019-01-28T12%3A00%3A00Z <nil>
 ```
 
+## GetSessionFields
+
+| Field | Type | What it holds |
+| --- | --- | --- |
+| `CountryCode` | `types.CiString2` | CountryCode is country_code: "Country code of the CPO performing the GET on the eMSP's system." |
+| `PartyId` | `types.CiString3` | PartyId is party_id: "Party ID (Provider ID) of the CPO performing the GET on the eMSP's system." |
+| `SessionId` | `types.CiString36` | SessionId is session_id: "id of the Session object to get from the eMSP's system." |
+
 ## PutChargingPreferencesFields
 
 | Field | Type | What it holds |
@@ -74,10 +83,16 @@ GET https://www.server.com/ocpi/2.3.0/sessions?date_from=2019-01-28T12%3A00%3A00
 | --- | --- |
 | [`GetList`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/sessions#GetList) | GetList is the request for a page of the Sessions of a CPO, on the Sender Interface. |
 | [`NewGetList`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/sessions#NewGetList) | NewGetList creates a GetList. |
+| [`GetSession`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/sessions#GetSession) | GetSession is the request of a CPO for "the current version of a Session object from the eMSP's system", on the Receiver Interface. |
+| [`NewGetSession`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/sessions#NewGetSession) | NewGetSession creates a GetSession. |
+| [`GetSessionFields`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/sessions#GetSessionFields) | GetSessionFields holds the fields of a GetSession. |
 | [`PutChargingPreferences`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/sessions#PutChargingPreferences) | PutChargingPreferences is the request of an eMSP to "Set/update the driver's Charging Preferences for this charging session", on the Sender Interface. |
 | [`NewPutChargingPreferences`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/sessions#NewPutChargingPreferences) | NewPutChargingPreferences creates a PutChargingPreferences. |
 | [`PutChargingPreferencesFields`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/sessions#PutChargingPreferencesFields) | PutChargingPreferencesFields holds the fields of a PutChargingPreferences. |
+| [`PutSession`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/sessions#PutSession) | PutSession is the request of a CPO to store a new Session or to replace one, on the Receiver Interface. |
+| [`NewPutSession`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/sessions#NewPutSession) | NewPutSession creates a PutSession. |
 | [`Request`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/sessions#Request) | Request is a request of the Sessions module. |
+| [`ParseReceiver`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/sessions#ParseReceiver) | ParseReceiver reads a request to the Receiver Interface: a GetSession or a PutSession. |
 | [`ParseSender`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/sessions#ParseSender) | ParseSender reads a request to the Sender Interface: a GetList or a PutChargingPreferences. |
 
 The full reference is on [pkg.go.dev](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/sessions).

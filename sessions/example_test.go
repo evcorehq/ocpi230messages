@@ -93,3 +93,32 @@ func ExampleParseSender() {
 	// Output:
 	// 1234 FAST
 }
+
+// An eMSP reads a Session that a CPO sends. The Session in the body must be the
+// one that the URL names.
+func ExampleParseReceiver() {
+	body := []byte(`{
+		"country_code": "NL", "party_id": "STK", "id": "101",
+		"start_date_time": "2020-03-09T10:17:09Z", "kwh": 0.0,
+		"cdr_token": {
+			"country_code": "NL", "party_id": "TST", "uid": "123abc",
+			"type": "RFID", "contract_id": "NL-TST-C12345678-S"
+		},
+		"auth_method": "WHITELIST", "location_id": "LOC1", "evse_uid": "3256",
+		"connector_id": "1", "currency": "EUR", "status": "PENDING",
+		"last_updated": "2020-03-09T10:17:09Z"
+	}`)
+
+	request, err := sessions.ParseReceiver(http.MethodPut, "/NL/STK/101", body)
+	if err != nil {
+		fmt.Println(err)
+
+		return
+	}
+
+	if put, isPut := request.(sessions.PutSession); isPut {
+		fmt.Println(put.SessionId(), put.Session().Status())
+	}
+	// Output:
+	// 101 PENDING
+}
