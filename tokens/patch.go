@@ -47,7 +47,8 @@ type PatchToken struct {
 //
 // It returns an error that joins one [*types.ValidationError] for each fault. A
 // required parameter that is empty, or a Patch that was never set, wraps
-// [types.ErrEmptyValue]. A country_code, a party_id, a uid or a type in the
+// [types.ErrEmptyValue]. A Type that [types.ParseTokenType] refuses wraps
+// [types.ErrInvalidValue]. A country_code, a party_id, a uid or a type in the
 // Patch that is not the same as the parameter wraps [types.ErrInvalidValue].
 func NewPatchToken(fields PatchTokenFields) (PatchToken, error) {
 	named := target{
@@ -56,7 +57,13 @@ func NewPatchToken(fields PatchTokenFields) (PatchToken, error) {
 		},
 		tokenUid: fields.TokenUid,
 	}
-	kind := typeParameter(fields.Type)
+	kind, typeErr := newType(patchSection, fields.Type)
+	matchErr := named.matchFields(fields.Patch)
+
+	// Without a type that is valid, there is nothing to compare.
+	if typeErr == nil {
+		matchErr = errors.Join(matchErr, kind.matchField(fields.Patch))
+	}
 
 	err := errors.Join(
 		request.Require(patchSection, append(
@@ -65,7 +72,7 @@ func NewPatchToken(fields PatchTokenFields) (PatchToken, error) {
 				Value: string(fields.Patch.Field(lastUpdatedName)),
 			},
 		)...),
-		named.matchFields(fields.Patch), kind.matchField(fields.Patch),
+		typeErr, matchErr,
 	)
 	if err != nil {
 		return PatchToken{}, err

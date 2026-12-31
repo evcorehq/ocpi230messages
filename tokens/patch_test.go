@@ -108,6 +108,16 @@ func TestPatchToken_CannotRenameAToken(t *testing.T) {
 	checkFaults(t, err, types.ErrInvalidValue, typeName)
 }
 
+func TestPatchToken_NeedsATypeThatCanBeRead(t *testing.T) {
+	t.Parallel()
+
+	fields := newPatchFields(t, patchJSON)
+	fields.Type = unreadableType
+
+	_, err := tokens.NewPatchToken(fields)
+	checkFaults(t, err, types.ErrInvalidValue, typeName)
+}
+
 func TestPatchToken_ReportsEveryFault(t *testing.T) {
 	t.Parallel()
 
