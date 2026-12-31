@@ -3,6 +3,7 @@ package tokens
 import (
 	"net/url"
 
+	"github.com/evcorehq/ocpi230messages/internal/request"
 	types "github.com/evcorehq/ocpi230types"
 )
 
@@ -11,6 +12,16 @@ const typeName = "type"
 // typeParameter is the parameter type of a URL. It is empty if the URL does not
 // have it.
 type typeParameter types.TokenType
+
+// readType returns the parameter type of a query. The section is the one that
+// lists it.
+func readType(section string, query url.Values) (typeParameter, error) {
+	found, err := request.ReadQuery(
+		section, typeName, "TokenType", query, types.ParseTokenType,
+	)
+
+	return typeParameter(found), err
+}
 
 // Type returns the parameter type. "Default if omitted: RFID".
 func (t typeParameter) Type() types.TokenType {
