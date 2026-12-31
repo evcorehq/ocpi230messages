@@ -29,6 +29,7 @@ type Request interface {
 }
 
 var (
+	_ Request = (*DeleteTariff)(nil)
 	_ Request = (*GetList)(nil)
 	_ Request = (*GetTariff)(nil)
 )

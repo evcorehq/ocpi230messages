@@ -11,7 +11,8 @@ import (
 )
 
 const (
-	getSection = "Tariffs, Receiver Interface, GET Method"
+	getSection    = "Tariffs, Receiver Interface, GET Method"
+	deleteSection = "Tariffs, Receiver Interface, DELETE Method"
 
 	tariffIdName   = "tariff_id"
 	ciString36Type = "CiString(36)"
@@ -21,6 +22,24 @@ const (
 type target struct {
 	owner    receiver.Owner
 	tariffId types.CiString36
+}
+
+// newTarget returns the target that fields name. It returns an error for each
+// parameter that is empty.
+func newTarget(section string, fields GetTariffFields) (target, error) {
+	named := target{
+		owner: receiver.Owner{
+			CountryCode: fields.CountryCode, PartyId: fields.PartyId,
+		},
+		tariffId: fields.TariffId,
+	}
+
+	err := request.Require(section, named.parameters()...)
+	if err != nil {
+		return target{}, err
+	}
+
+	return named, nil
 }
 
 // readTarget returns the target in segments, which are targetSegments.
@@ -88,19 +107,9 @@ type GetTariff struct {
 // [*types.ValidationError] for each parameter that is empty, which wraps
 // [types.ErrEmptyValue].
 func NewGetTariff(fields GetTariffFields) (GetTariff, error) {
-	named := target{
-		owner: receiver.Owner{
-			CountryCode: fields.CountryCode, PartyId: fields.PartyId,
-		},
-		tariffId: fields.TariffId,
-	}
+	named, err := newTarget(getSection, fields)
 
-	err := request.Require(getSection, named.parameters()...)
-	if err != nil {
-		return GetTariff{}, err
-	}
-
-	return GetTariff{target: named}, nil
+	return GetTariff{target: named}, err
 }
 
 // Method returns "GET".
@@ -108,3 +117,40 @@ func (GetTariff) Method() string { return http.MethodGet }
 
 // Body returns nil: a GET request has no body.
 func (GetTariff) Body() json.RawMessage { return nil }
+
+// DeleteTariffFields holds the fields of a [DeleteTariff].
+type DeleteTariffFields struct {
+	// CountryCode is country_code, required: the country code of the CPO.
+	CountryCode types.CiString2
+	// PartyId is party_id, required: the party ID of the CPO.
+	PartyId types.CiString3
+	// TariffId is tariff_id, required: "Tariff.id of the Tariff object to
+	// delete."
+	TariffId types.CiString36
+}
+
+// DeleteTariff is the request of a CPO to "Delete a Tariff object which is not
+// used any more and will not be used in the future", on the Receiver Interface.
+//
+// Before it, "it is RECOMMENDED to ensure that the Tariff object is not
+// referenced by any Connector object within the tariff_ids".
+//
+// Spec: OCPI 2.3.0 Edition 2, Tariffs, Receiver Interface, DELETE Method.
+type DeleteTariff struct {
+	target
+}
+
+// NewDeleteTariff creates a [DeleteTariff]. It returns an error that joins one
+// [*types.ValidationError] for each parameter that is empty, which wraps
+// [types.ErrEmptyValue].
+func NewDeleteTariff(fields DeleteTariffFields) (DeleteTariff, error) {
+	named, err := newTarget(deleteSection, GetTariffFields(fields))
+
+	return DeleteTariff{target: named}, err
+}
+
+// Method returns "DELETE".
+func (DeleteTariff) Method() string { return http.MethodDelete }
+
+// Body returns nil: a DELETE request has no body.
+func (DeleteTariff) Body() json.RawMessage { return nil }

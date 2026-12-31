@@ -51,16 +51,17 @@ func ParseSender(method, path string, query url.Values) (GetList, error) {
 	return NewGetList(page), nil
 }
 
-// ParseReceiver reads a request to the Receiver Interface: a [GetTariff].
+// ParseReceiver reads a request to the Receiver Interface: a [GetTariff] or a
+// [DeleteTariff].
 //
 // The path is the escaped part of the URL after the endpoint URL, as in
-// url.URL.EscapedPath, with or without a "/" in front. A GET request has no
-// body, so its body is ignored.
+// url.URL.EscapedPath, with or without a "/" in front. A GET or a DELETE
+// request has no body, so its body is ignored.
 //
 // It returns an error that wraps:
 //   - [ocpi230messages.ErrUnknownRequest] if the path does not have three
 //     segments.
-//   - [ocpi230messages.ErrMethodNotAllowed] if the method is not GET.
+//   - [ocpi230messages.ErrMethodNotAllowed] if the method is not GET or DELETE.
 //
 // For any other fault it returns an error that joins one
 // *types.ValidationError for each parameter that is wrong.
@@ -79,6 +80,10 @@ func ParseReceiver(method, path string, _ json.RawMessage) (Request, error) {
 		named, err := readTarget(getSection, segments)
 
 		return resultOf(GetTariff{target: named}, err)
+	case http.MethodDelete:
+		named, err := readTarget(deleteSection, segments)
+
+		return resultOf(DeleteTariff{target: named}, err)
 	default:
 		return nil, ocpi230messages.ErrMethodNotAllowed
 	}

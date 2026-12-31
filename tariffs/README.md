@@ -15,44 +15,40 @@ The package reference also explains:
 
 ## Example
 
-An eMSP asks a CPO for all its Tariffs, 100 at a time.
+A CPO deletes one of its Tariffs from the system of an eMSP.
 
 ```go
-package main
+endpoint, _ := types.NewURL("https://www.server.com/ocpi/2.3.0/tariffs")
+countryCode, _ := types.NewCiString2("NL")
+partyId, _ := types.NewCiString3("TNM")
+tariffId, _ := types.NewCiString36("12")
 
-import (
-    "fmt"
+request, err := tariffs.NewDeleteTariff(tariffs.DeleteTariffFields{
+    CountryCode: countryCode, PartyId: partyId, TariffId: tariffId,
+})
+if err != nil {
+    fmt.Println(err)
 
-    "github.com/evcorehq/ocpi230http"
-    "github.com/evcorehq/ocpi230messages/tariffs"
-
-    types "github.com/evcorehq/ocpi230types"
-)
-
-const (
-    noOffset = 0
-    pageSize = 100
-)
-
-func main() {
-    endpoint, _ := types.NewURL("https://www.server.com/ocpi/2.3.0/tariffs")
-    limit := pageSize
-
-    page, _ := ocpi230http.NewPageRequest(ocpi230http.PageRequestFields{
-        DateFrom: nil, DateTo: nil, Offset: noOffset, Limit: &limit,
-    })
-    request := tariffs.NewGetList(page)
-
-    address, err := request.URL(endpoint)
-    fmt.Println(request.Method(), address, err)
+    return
 }
+
+address, err := request.URL(endpoint)
+fmt.Println(request.Method(), address, err)
 ```
 
 Output:
 
 ```text
-GET https://www.server.com/ocpi/2.3.0/tariffs?limit=100 <nil>
+DELETE https://www.server.com/ocpi/2.3.0/tariffs/NL/TNM/12 <nil>
 ```
+
+## DeleteTariffFields
+
+| Field | Type | What it holds |
+| --- | --- | --- |
+| `CountryCode` | `types.CiString2` | CountryCode is country_code, required: the country code of the CPO. |
+| `PartyId` | `types.CiString3` | PartyId is party_id, required: the party ID of the CPO. |
+| `TariffId` | `types.CiString36` | TariffId is tariff_id, required: "Tariff.id of the Tariff object to delete." |
 
 ## GetTariffFields
 
@@ -66,6 +62,9 @@ GET https://www.server.com/ocpi/2.3.0/tariffs?limit=100 <nil>
 
 | Name | What it is |
 | --- | --- |
+| [`DeleteTariff`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/tariffs#DeleteTariff) | DeleteTariff is the request of a CPO to "Delete a Tariff object which is not used any more and will not be used in the future", on the Receiver Interface. |
+| [`NewDeleteTariff`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/tariffs#NewDeleteTariff) | NewDeleteTariff creates a DeleteTariff. |
+| [`DeleteTariffFields`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/tariffs#DeleteTariffFields) | DeleteTariffFields holds the fields of a DeleteTariff. |
 | [`GetList`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/tariffs#GetList) | GetList is the request for a page of the Tariffs of a CPO, on the Sender Interface. |
 | [`NewGetList`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/tariffs#NewGetList) | NewGetList creates a GetList. |
 | [`ParseSender`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/tariffs#ParseSender) | ParseSender reads a request to the Sender Interface, which is always a GetList. |
@@ -73,7 +72,7 @@ GET https://www.server.com/ocpi/2.3.0/tariffs?limit=100 <nil>
 | [`NewGetTariff`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/tariffs#NewGetTariff) | NewGetTariff creates a GetTariff. |
 | [`GetTariffFields`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/tariffs#GetTariffFields) | GetTariffFields holds the fields of a GetTariff. |
 | [`Request`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/tariffs#Request) | Request is a request of the Tariffs module. |
-| [`ParseReceiver`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/tariffs#ParseReceiver) | ParseReceiver reads a request to the Receiver Interface: a GetTariff. |
+| [`ParseReceiver`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/tariffs#ParseReceiver) | ParseReceiver reads a request to the Receiver Interface: a GetTariff or a DeleteTariff. |
 
 The full reference is on [pkg.go.dev](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/tariffs).
 This package is part of [`ocpi230messages`](../README.md).
