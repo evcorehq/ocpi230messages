@@ -19,8 +19,9 @@ with the section names of Conventional Changelog. The project follows
   patch to the existing ones, as the spec says.
 - `tokens`: the requests of the Sender Interface, GET list and POST authorize,
   and `ParseSender`, which reads them. Without `type`, the type is `RFID`.
-- `tokens`: the GET of the Receiver Interface, and `ParseReceiver`, which reads
-  it.
+- `tokens`: the GET and the PUT of the Receiver Interface, and `ParseReceiver`,
+  which reads them and checks that the body has the identifiers and the type of
+  the URL.
 
 ### Build System
 

@@ -89,3 +89,29 @@ func ExampleParseSender() {
 	// 012345678 APP_USER
 	// has a location: false
 }
+
+// A CPO reads a Token that an eMSP sends. The Token in the body must be the one
+// that the URL names. Without the parameter type, that is an RFID.
+func ExampleParseReceiver() {
+	body := []byte(`{
+		"country_code": "NL", "party_id": "TNM", "uid": "012345678",
+		"type": "RFID", "contract_id": "NL8ACC12E46L89",
+		"issuer": "TheNewMotion", "valid": true, "whitelist": "ALWAYS",
+		"last_updated": "2015-06-29T22:39:09Z"
+	}`)
+
+	request, err := tokens.ParseReceiver(
+		http.MethodPut, "/NL/TNM/012345678", nil, body,
+	)
+	if err != nil {
+		fmt.Println(err)
+
+		return
+	}
+
+	if put, isPut := request.(tokens.PutToken); isPut {
+		fmt.Println(put.TokenUid(), put.Type(), put.Token().Whitelist())
+	}
+	// Output:
+	// 012345678 RFID ALWAYS
+}

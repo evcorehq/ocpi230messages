@@ -12,7 +12,7 @@ method, URL, parameters and body, and PATCH.
 > [locations](locations/README.md) builds and reads the requests of the
 > Locations module, and [sessions](sessions/README.md) those of the Sessions
 > module. [tokens](tokens/README.md) has the requests of the Tokens module but
-> the PUT and the PATCH. The other modules come next.
+> the PATCH. The other modules come next.
 > [CHANGELOG.md](CHANGELOG.md) lists each change.
 
 ## Overview

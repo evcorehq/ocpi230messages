@@ -7,8 +7,7 @@ import "github.com/evcorehq/ocpi230messages/tokens"
 Package tokens has the requests of the Tokens module of OCPI 2.3.0 Edition 2:
 their method, URL, parameters and body.
 
-The package is in development. It has the requests of the Sender Interface and
-the GET of the Receiver Interface.
+The package is in development. It has each request of the module but the PATCH.
 
 The package reference also explains:
 
@@ -87,8 +86,10 @@ GET https://www.server.com/ocpi/2.3.0/tokens?limit=100 <nil>
 | [`PostAuthorize`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/tokens#PostAuthorize) | PostAuthorize is the request of a CPO to "Do a 'real-time' authorization request to the eMSP system", on the Sender Interface. |
 | [`NewPostAuthorize`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/tokens#NewPostAuthorize) | NewPostAuthorize creates a PostAuthorize. |
 | [`PostAuthorizeFields`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/tokens#PostAuthorizeFields) | PostAuthorizeFields holds the fields of a PostAuthorize. |
+| [`PutToken`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/tokens#PutToken) | PutToken is the request of an eMSP to store a new Token or to replace one, on the Receiver Interface. |
+| [`NewPutToken`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/tokens#NewPutToken) | NewPutToken creates a PutToken. |
 | [`Request`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/tokens#Request) | Request is a request of the Tokens module. |
-| [`ParseReceiver`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/tokens#ParseReceiver) | ParseReceiver reads a request to the Receiver Interface: a GetToken. |
+| [`ParseReceiver`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/tokens#ParseReceiver) | ParseReceiver reads a request to the Receiver Interface: a GetToken or a PutToken. |
 | [`ParseSender`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/tokens#ParseSender) | ParseSender reads a request to the Sender Interface: a GetList or a PostAuthorize. |
 
 The full reference is on [pkg.go.dev](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/tokens).

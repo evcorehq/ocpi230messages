@@ -7,7 +7,10 @@ import (
 	types "github.com/evcorehq/ocpi230types"
 )
 
-const typeName = "type"
+const (
+	typeName      = "type"
+	tokenTypeType = "TokenType"
+)
 
 // typeParameter is the parameter type of a URL. It is empty if the URL does not
 // have it.
@@ -17,7 +20,7 @@ type typeParameter types.TokenType
 // lists it.
 func readType(section string, query url.Values) (typeParameter, error) {
 	found, err := request.ReadQuery(
-		section, typeName, "TokenType", query, types.ParseTokenType,
+		section, typeName, tokenTypeType, query, types.ParseTokenType,
 	)
 
 	return typeParameter(found), err
@@ -39,4 +42,20 @@ func (t typeParameter) query() url.Values {
 	}
 
 	return url.Values{typeName: {string(t)}}
+}
+
+// match returns an error if the type in the body is not the type in the URL.
+func (t typeParameter) match(section string, inBody types.TokenType) error {
+	if inBody == t.Type() {
+		return nil
+	}
+
+	return &types.ValidationError{
+		Field:   typeName,
+		Type:    tokenTypeType,
+		Value:   inBody.String(),
+		Rule:    "the value must be the same as in the URL, or RFID without it",
+		Section: section,
+		Err:     types.ErrInvalidValue,
+	}
 }
