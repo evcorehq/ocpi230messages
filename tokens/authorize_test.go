@@ -118,6 +118,8 @@ func TestPostAuthorize_KeepsTheReceivedBody(t *testing.T) {
 		t.Errorf("got %s, want %s", got.Body(), want)
 	}
 
+	checkUnknownCopied(t, got.Unknown)
+
 	if !slices.ContainsFunc(
 		got.Unknown(), func(field ocpi230http.UnknownField) bool {
 			return field.Path == "vendor"

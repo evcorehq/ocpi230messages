@@ -113,6 +113,8 @@ func TestPutSession_KeepsTheReceivedBody(t *testing.T) {
 		got.Unknown() == nil {
 		t.Errorf("got %v", received)
 	}
+
+	checkUnknownCopied(t, got.Unknown)
 }
 
 func TestPutSession_RefusesAnotherObject(t *testing.T) {
@@ -183,4 +185,22 @@ func FuzzParseReceiver(f *testing.F) {
 			t.Errorf(wantFormat, again, err, got)
 		}
 	})
+}
+
+// checkUnknownCopied fails the test when a change of the unknown fields that a
+// request returns also changes the request.
+func checkUnknownCopied(
+	t *testing.T, unknown func() []ocpi230http.UnknownField,
+) {
+	t.Helper()
+
+	for _, field := range unknown() {
+		clear(field.Value)
+	}
+
+	for _, field := range unknown() {
+		if string(field.Value) != "1" {
+			t.Errorf("got %q, want the value as received", field.Value)
+		}
+	}
 }

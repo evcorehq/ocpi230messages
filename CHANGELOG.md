@@ -35,6 +35,11 @@ with the section names of Conventional Changelog. The project follows
 - `cdrs`: the GET of the Receiver Interface. Its URL is the one that the eMSP
   gave in the header `Location`.
 
+### Bug Fixes
+
+- `Unknown` of the PUT requests in `locations` returns a full copy. Before, a
+  change of a returned value also changed the request.
+
 ### Build System
 
 - A test reads the example URLs of the Sender Interface in the Sessions chapter

@@ -172,7 +172,7 @@ func (p PutToken) Token() types.Token { return p.object.Value }
 
 // Unknown returns the fields of a received body that the spec does not name.
 func (p PutToken) Unknown() []ocpi230http.UnknownField {
-	return slices.Clone(p.object.Unknown)
+	return request.CloneUnknown(p.object.Unknown)
 }
 
 // URL returns the URL of the request. See [Request].

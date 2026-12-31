@@ -52,7 +52,7 @@ func (p put[T]) Body() json.RawMessage { return slices.Clone(p.body) }
 
 // Unknown returns the fields of a received body that the spec does not name.
 func (p put[T]) Unknown() []ocpi230http.UnknownField {
-	return slices.Clone(p.object.Unknown)
+	return request.CloneUnknown(p.object.Unknown)
 }
 
 // PutLocation is the request of a CPO to store a new Location or to replace
