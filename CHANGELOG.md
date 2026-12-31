@@ -8,6 +8,11 @@ with the section names of Conventional Changelog. The project follows
 
 ## [Unreleased]
 
+### Features
+
+- `sessions`: the GET list of the Sender Interface, and `ParseSender`, which
+  reads it. A list needs `date_from`.
+
 ## [v0.1.0] - 2026-12-30
 
 ### Features

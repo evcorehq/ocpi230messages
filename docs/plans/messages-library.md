@@ -148,7 +148,7 @@ records the gap in the godoc, unless the table says otherwise.
 | --- | --- |
 | `{commands_endpoint_url}{command}`, `{tokens_endpoint_url}{token_uid}` and `{chargingprofiles_endpoint_url}{session_id}` have no `/` between the parts. The other modules have one, and all examples do | One `/` |
 | The structure of a list URL has no `/` before the `?`, but all examples do | Writes none, reads both |
-| `date_from` is required for Sessions and optional for the other lists | Follows each table: a list of Sessions without `date_from` is an error |
+| `date_from` is required for Sessions and optional for the other lists, but two example URLs of the Sessions list do not have it | Follows each table: a list of Sessions without `date_from` is an error |
 | The structure of the Invoice Reconciliation Receiver URL has no segments, but its tables require three for GET, PUT and DELETE | Follows the tables. POST has none |
 | Transport and format says "POST is not supported" for Client Owned Objects. Invoice Reconciliation calls itself one and has a POST | Has the POST |
 | The structure of the Hub Client Info list names `{locations_endpoint_url}` | Uses the endpoint URL of `hubclientinfo` |
