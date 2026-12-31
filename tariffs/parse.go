@@ -1,16 +1,23 @@
 package tariffs
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/url"
 
 	"github.com/evcorehq/ocpi230http"
 	"github.com/evcorehq/ocpi230messages"
+	"github.com/evcorehq/ocpi230messages/internal/receiver"
 	"github.com/evcorehq/ocpi230messages/internal/request"
 )
 
-// noSegments is the number of segments of the path of a list.
-const noSegments = 0
+const (
+	// noSegments is the number of segments of the path of a list.
+	noSegments = 0
+	// targetSegments is the number of segments that name a Tariff on the
+	// Receiver Interface: the owner and the Tariff.
+	targetSegments = receiver.OwnerSegments + 1
+)
 
 // ParseSender reads a request to the Sender Interface, which is always a
 // [GetList].
@@ -42,4 +49,48 @@ func ParseSender(method, path string, query url.Values) (GetList, error) {
 	}
 
 	return NewGetList(page), nil
+}
+
+// ParseReceiver reads a request to the Receiver Interface: a [GetTariff].
+//
+// The path is the escaped part of the URL after the endpoint URL, as in
+// url.URL.EscapedPath, with or without a "/" in front. A GET request has no
+// body, so its body is ignored.
+//
+// It returns an error that wraps:
+//   - [ocpi230messages.ErrUnknownRequest] if the path does not have three
+//     segments.
+//   - [ocpi230messages.ErrMethodNotAllowed] if the method is not GET.
+//
+// For any other fault it returns an error that joins one
+// *types.ValidationError for each parameter that is wrong.
+//
+// Spec: OCPI 2.3.0 Edition 2, Tariffs, Receiver Interface.
+//
+//nolint:ireturn // The method decides the type.
+func ParseReceiver(method, path string, _ json.RawMessage) (Request, error) {
+	segments := request.Segments(path)
+	if len(segments) != targetSegments {
+		return nil, ocpi230messages.ErrUnknownRequest
+	}
+
+	switch method {
+	case http.MethodGet:
+		named, err := readTarget(getSection, segments)
+
+		return resultOf(GetTariff{target: named}, err)
+	default:
+		return nil, ocpi230messages.ErrMethodNotAllowed
+	}
+}
+
+// resultOf returns found, or nil if there is an error.
+//
+//nolint:ireturn // ParseReceiver returns the interface.
+func resultOf(found Request, err error) (Request, error) {
+	if err != nil {
+		return nil, err
+	}
+
+	return found, nil
 }

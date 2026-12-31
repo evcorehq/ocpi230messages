@@ -25,6 +25,8 @@ with the section names of Conventional Changelog. The project follows
 - `Patch` also changes a Token.
 - `tariffs`: the request of the Sender Interface, GET list, and `ParseSender`,
   which reads it.
+- `tariffs`: the GET of the Receiver Interface, and `ParseReceiver`, which
+  reads it.
 
 ### Build System
 
