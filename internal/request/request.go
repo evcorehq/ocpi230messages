@@ -82,7 +82,8 @@ func Require(section string, parameters ...Parameter) error {
 //     removes such a segment, also when it is escaped, so the request would
 //     reach another object.
 //   - a parameter of the query that the endpoint URL has too wraps
-//     [types.ErrInvalidValue]. The receiver could use the wrong value.
+//     [types.ErrInvalidValue]. The receiver could use the wrong value. This is
+//     also so for a name in query without values, which the URL does not have.
 func URL(
 	endpoint types.URL,
 	segments []Parameter,
