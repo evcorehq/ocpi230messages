@@ -80,8 +80,10 @@ DELETE https://ocpi.server.com/2.3.0/invoicereconciliation/NL/TNM/12 <nil>
 | [`GetRecordFields`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/invoicereconciliation#GetRecordFields) | GetRecordFields holds the fields of a GetRecord. |
 | [`PostRecord`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/invoicereconciliation#PostRecord) | PostRecord is the request of a party that "Creates a new InvoiceReconciliationRecord" in the system of the other party, on the Receiver Interface. |
 | [`NewPostRecord`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/invoicereconciliation#NewPostRecord) | NewPostRecord creates a PostRecord. |
+| [`PutRecord`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/invoicereconciliation#PutRecord) | PutRecord is the request of a party to "Update an existing InvoiceReconciliationRecord" in the system of the other party, on the Receiver Interface. |
+| [`NewPutRecord`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/invoicereconciliation#NewPutRecord) | NewPutRecord creates a PutRecord. |
 | [`Request`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/invoicereconciliation#Request) | Request is a request of the Invoice Reconciliation module. |
-| [`ParseReceiver`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/invoicereconciliation#ParseReceiver) | ParseReceiver reads a request to the Receiver Interface: a GetRecord, a PostRecord or a DeleteRecord. |
+| [`ParseReceiver`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/invoicereconciliation#ParseReceiver) | ParseReceiver reads a request to the Receiver Interface: a GetRecord, a PostRecord, a PutRecord or a DeleteRecord. |
 
 The full reference is on [pkg.go.dev](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/invoicereconciliation).
 This package is part of [`ocpi230messages`](../README.md).

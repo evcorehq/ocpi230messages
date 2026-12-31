@@ -34,4 +34,5 @@ var (
 	_ Request = (*GetList)(nil)
 	_ Request = (*GetRecord)(nil)
 	_ Request = (*PostRecord)(nil)
+	_ Request = (*PutRecord)(nil)
 )

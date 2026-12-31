@@ -132,6 +132,39 @@ func ExampleNewPostRecord() {
 	// POST https://ocpi.server.com/2.3.0/invoicereconciliation <nil>
 }
 
+// A CPO corrects a record that it sent to an eMSP. The URL comes from the
+// record.
+func ExampleNewPutRecord() {
+	endpoint, _ := types.NewURL(
+		"https://ocpi.server.com/2.3.0/invoicereconciliation",
+	)
+
+	record, err := ocpi230http.Decode[types.InvoiceReconciliationRecord](
+		[]byte(`{
+			"country_code": "NL", "party_id": "TNM", "id": "12",
+			"invoice_id": "2024-03", "cdrs": ["1", "3"],
+			"last_updated": "2024-04-02T09:00:00Z"
+		}`),
+	)
+	if err != nil {
+		fmt.Println(err)
+
+		return
+	}
+
+	request, err := invoicereconciliation.NewPutRecord(record.Value)
+	if err != nil {
+		fmt.Println(err)
+
+		return
+	}
+
+	address, err := request.URL(endpoint)
+	fmt.Println(request.Method(), address, err)
+	// Output:
+	// PUT https://ocpi.server.com/2.3.0/invoicereconciliation/NL/TNM/12 <nil>
+}
+
 // An eMSP reads a request. The path is the part of the URL after its own
 // endpoint URL.
 func ExampleParseReceiver() {
@@ -149,6 +182,8 @@ func ExampleParseReceiver() {
 		fmt.Println("retrieve", request.Id())
 	case invoicereconciliation.PostRecord:
 		fmt.Println("create", request.Record().Id())
+	case invoicereconciliation.PutRecord:
+		fmt.Println("update", request.Record().Id())
 	case invoicereconciliation.DeleteRecord:
 		fmt.Println("delete", request.Id())
 	default:
