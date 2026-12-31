@@ -3,11 +3,13 @@
 package sessions_test
 
 import (
+	"errors"
 	"io/fs"
 	"net/http"
 	"net/url"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -19,6 +21,7 @@ const (
 	allExamples = -1
 	urlGroup    = 1
 	moduleName  = "/sessions"
+	dateFrom    = "date_from"
 
 	listKind        = "list"
 	refusedKind     = "refused"
@@ -141,10 +144,8 @@ func checkURL(t *testing.T, text string) string {
 	}
 
 	got, err := sessions.ParseSender(method, path, want.Query(), []byte(body))
-	if !want.Query().Has("date_from") && kind == listKind {
-		if err == nil {
-			t.Errorf("%s: got no error without date_from", text)
-		}
+	if !want.Query().Has(dateFrom) && kind == listKind {
+		checkMissingDateFrom(t, got, err)
 
 		return refusedKind
 	}
@@ -158,8 +159,26 @@ func checkURL(t *testing.T, text string) string {
 	return kind
 }
 
+// checkMissingDateFrom checks that there is no request, and that the missing
+// date_from is the only fault in err.
+func checkMissingDateFrom(t *testing.T, got sessions.Request, err error) {
+	t.Helper()
+
+	onlyDateFrom := slices.EqualFunc(
+		types.ValidationErrors(err), []string{dateFrom},
+		func(fault *types.ValidationError, field string) bool {
+			return fault.Field == field &&
+				errors.Is(fault, types.ErrEmptyValue)
+		},
+	)
+	if got != nil || !onlyDateFrom {
+		t.Errorf("got %v, %v, want an error for date_from", got, err)
+	}
+}
+
 // checkSameURL checks that the request has the URL want. The parameters can be
-// in another order, and each date gets a "Z".
+// in another order, each date gets a "Z", and a "/" at the end of the path is
+// not kept.
 func checkSameURL(
 	t *testing.T, got sessions.Request, endpoint string, want *url.URL,
 ) {
@@ -180,14 +199,19 @@ func checkSameURL(
 		t.Fatal(err)
 	}
 
-	if built.Path != strings.TrimSuffix(want.Path, "/") {
-		t.Errorf("got the path %s, want %s", built.Path, want.Path)
+	query := want.Query()
+	for _, name := range []string{dateFrom, "date_to"} {
+		if query.Has(name) {
+			query.Set(name, strings.TrimSuffix(query.Get(name), "Z")+"Z")
+		}
 	}
 
-	for name := range want.Query() {
-		value := strings.TrimSuffix(built.Query().Get(name), "Z")
-		if value != strings.TrimSuffix(want.Query().Get(name), "Z") {
-			t.Errorf("%s: got %s in %s", name, value, want)
-		}
+	expected := *want
+	expected.Path = strings.TrimSuffix(want.Path, "/")
+	expected.RawQuery = query.Encode()
+	built.RawQuery = built.Query().Encode()
+
+	if built.String() != expected.String() {
+		t.Errorf("got %s, want %s", built, &expected)
 	}
 }
