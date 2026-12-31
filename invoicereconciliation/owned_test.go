@@ -51,6 +51,11 @@ func TestOwnedRequests_RoundTrip(t *testing.T) {
 		http.MethodGet: must[invoicereconciliation.GetRecord](t)(
 			invoicereconciliation.NewGetRecord(fields),
 		),
+		http.MethodDelete: must[invoicereconciliation.DeleteRecord](t)(
+			invoicereconciliation.NewDeleteRecord(
+				invoicereconciliation.DeleteRecordFields(fields),
+			),
+		),
 	} {
 		checkRequest(t, sent, method, recordPath, "")
 		checkReceived(t, sent, recordPath)
@@ -83,11 +88,14 @@ func TestReceiver_NeedsEachParameter(t *testing.T) {
 	var fields invoicereconciliation.GetRecordFields
 
 	_, getErr := invoicereconciliation.NewGetRecord(fields)
+	_, deleteErr := invoicereconciliation.NewDeleteRecord(
+		invoicereconciliation.DeleteRecordFields(fields),
+	)
 	_, readErr := invoicereconciliation.ParseReceiver(
 		http.MethodGet, "///", nil,
 	)
 
-	for _, err := range []error{getErr, readErr} {
+	for _, err := range []error{getErr, deleteErr, readErr} {
 		checkFaults(
 			t, err, types.ErrEmptyValue,
 			countryCodeName, partyIdName, idName,
@@ -102,15 +110,15 @@ func TestParseReceiver_RefusesOtherRequests(t *testing.T) {
 		method, path string
 		want         error
 	}{
-		{http.MethodGet, "", ocpi230messages.ErrUnknownRequest},
-		{http.MethodGet, "/NL/TNM", ocpi230messages.ErrUnknownRequest},
+		{http.MethodGet, "/NL", ocpi230messages.ErrUnknownRequest},
+		{http.MethodDelete, "/NL/TNM", ocpi230messages.ErrUnknownRequest},
 		{
-			http.MethodGet, recordPath + slash,
+			http.MethodDelete, recordPath + slash,
 			ocpi230messages.ErrUnknownRequest,
 		},
 		{http.MethodPost, recordPath, ocpi230messages.ErrMethodNotAllowed},
 		{http.MethodPatch, recordPath, ocpi230messages.ErrMethodNotAllowed},
-		{http.MethodGet, "/NLD/TNM/12", types.ErrInvalidValue},
+		{http.MethodDelete, "/NLD/TNM/12", types.ErrInvalidValue},
 	} {
 		got, err := invoicereconciliation.ParseReceiver(
 			test.method, test.path, nil,
@@ -122,7 +130,8 @@ func TestParseReceiver_RefusesOtherRequests(t *testing.T) {
 func FuzzParseReceiver(f *testing.F) {
 	f.Add(http.MethodGet, recordPath, "")
 	f.Add(http.MethodGet, "/NL/TNM/..", "")
-	f.Add(http.MethodGet, "/nl/tnm/%2F%3F", "")
+	f.Add(http.MethodPost, slash, recordJSON)
+	f.Add(http.MethodDelete, "/nl/tnm/%2F%3F", "")
 
 	f.Fuzz(checkReceiver)
 }

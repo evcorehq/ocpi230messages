@@ -30,6 +30,8 @@ type Request interface {
 }
 
 var (
+	_ Request = (*DeleteRecord)(nil)
 	_ Request = (*GetList)(nil)
 	_ Request = (*GetRecord)(nil)
+	_ Request = (*PostRecord)(nil)
 )
