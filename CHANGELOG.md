@@ -22,6 +22,11 @@ with the section names of Conventional Changelog. The project follows
 - A test reads the example URLs of the Sender Interface in the Sessions chapter
   of the spec, and builds them again.
 
+### Code Refactoring
+
+- `internal/receiver` holds the code of the Receiver Interface that the modules
+  share. The public API does not change.
+
 ## [v0.1.0] - 2026-12-30
 
 ### Features
