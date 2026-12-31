@@ -16,8 +16,8 @@
 //
 // # PATCH
 //
-// The Patch method of a [PatchToken] returns the fields that change, and its
-// Apply method puts them on the stored Token.
+// The Patch method of a [PatchToken] returns the fields that change.
+// patch.Patch().Apply(stored) returns a copy of the stored Token with them.
 //
 // # The type of a Token
 //
