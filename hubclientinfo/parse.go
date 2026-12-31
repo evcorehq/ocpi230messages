@@ -1,11 +1,13 @@
 package hubclientinfo
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/url"
 
 	"github.com/evcorehq/ocpi230http"
 	"github.com/evcorehq/ocpi230messages"
+	"github.com/evcorehq/ocpi230messages/internal/receiver"
 	"github.com/evcorehq/ocpi230messages/internal/request"
 )
 
@@ -42,4 +44,49 @@ func ParseSender(method, path string, query url.Values) (GetList, error) {
 	}
 
 	return NewGetList(page), nil
+}
+
+// ParseReceiver reads a request to the Receiver Interface: a
+// [GetClientInfo].
+//
+// The path is the escaped part of the URL after the endpoint URL, as in
+// url.URL.EscapedPath, with or without a "/" in front. A GET request has no
+// body, so its body is ignored.
+//
+// It returns an error that wraps:
+//   - [ocpi230messages.ErrUnknownRequest] if the path does not have two
+//     segments.
+//   - [ocpi230messages.ErrMethodNotAllowed] if the method is not GET.
+//
+// For any other fault it returns an error that joins one
+// *types.ValidationError for each parameter that is wrong.
+//
+// Spec: OCPI 2.3.0 Edition 2, Hub Client Info, Receiver Interface.
+//
+//nolint:ireturn // The method decides the type.
+func ParseReceiver(method, path string, _ json.RawMessage) (Request, error) {
+	segments := request.Segments(path)
+	if len(segments) != receiver.OwnerSegments {
+		return nil, ocpi230messages.ErrUnknownRequest
+	}
+
+	switch method {
+	case http.MethodGet:
+		found, err := readGetClientInfo(segments)
+
+		return resultOf(found, err)
+	default:
+		return nil, ocpi230messages.ErrMethodNotAllowed
+	}
+}
+
+// resultOf returns found, or nil if there is an error.
+//
+//nolint:ireturn // ParseReceiver returns the interface.
+func resultOf(found Request, err error) (Request, error) {
+	if err != nil {
+		return nil, err
+	}
+
+	return found, nil
 }

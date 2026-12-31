@@ -46,3 +46,47 @@ func ExampleParseSender() {
 	// Output:
 	// 50 <nil>
 }
+
+// A Hub asks an eMSP for the ClientInfo of a CPO, to check it.
+func ExampleNewGetClientInfo() {
+	endpoint, _ := types.NewURL(
+		"https://www.server.com/ocpi/2.3.0/hubclientinfo",
+	)
+	countryCode, _ := types.NewCiString2("NL")
+	partyId, _ := types.NewCiString3("ALL")
+
+	request, err := hubclientinfo.NewGetClientInfo(
+		hubclientinfo.GetClientInfoFields{
+			CountryCode: countryCode, PartyId: partyId,
+		},
+	)
+	if err != nil {
+		fmt.Println(err)
+
+		return
+	}
+
+	address, err := request.URL(endpoint)
+	fmt.Println(request.Method(), address, err)
+	// Output:
+	// GET https://www.server.com/ocpi/2.3.0/hubclientinfo/NL/ALL <nil>
+}
+
+// An eMSP reads a request. The path is the part of the URL after its own
+// endpoint URL.
+func ExampleParseReceiver() {
+	request, err := hubclientinfo.ParseReceiver(
+		http.MethodGet, "/NL/ALL", nil,
+	)
+	if err != nil {
+		fmt.Println(err)
+
+		return
+	}
+
+	if get, isGet := request.(hubclientinfo.GetClientInfo); isGet {
+		fmt.Println(get.CountryCode(), get.PartyId())
+	}
+	// Output:
+	// NL ALL
+}

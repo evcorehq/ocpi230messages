@@ -18,55 +18,55 @@ The package reference also explains:
 
 ## Example
 
-An eMSP asks a Hub for all its ClientInfo objects, 100 at a time.
+A Hub asks an eMSP for the ClientInfo of a CPO, to check it.
 
 ```go
-package main
-
-import (
-    "fmt"
-
-    "github.com/evcorehq/ocpi230http"
-    "github.com/evcorehq/ocpi230messages/hubclientinfo"
-
-    types "github.com/evcorehq/ocpi230types"
+endpoint, _ := types.NewURL(
+    "https://www.server.com/ocpi/2.3.0/hubclientinfo",
 )
+countryCode, _ := types.NewCiString2("NL")
+partyId, _ := types.NewCiString3("ALL")
 
-const (
-    noOffset = 0
-    pageSize = 100
+request, err := hubclientinfo.NewGetClientInfo(
+    hubclientinfo.GetClientInfoFields{
+        CountryCode: countryCode, PartyId: partyId,
+    },
 )
+if err != nil {
+    fmt.Println(err)
 
-func main() {
-    endpoint, _ := types.NewURL(
-        "https://www.server.com/ocpi/2.3.0/hubclientinfo",
-    )
-    limit := pageSize
-
-    page, _ := ocpi230http.NewPageRequest(ocpi230http.PageRequestFields{
-        DateFrom: nil, DateTo: nil, Offset: noOffset, Limit: &limit,
-    })
-    request := hubclientinfo.NewGetList(page)
-
-    address, err := request.URL(endpoint)
-    fmt.Println(request.Method(), address, err)
+    return
 }
+
+address, err := request.URL(endpoint)
+fmt.Println(request.Method(), address, err)
 ```
 
 Output:
 
 ```text
-GET https://www.server.com/ocpi/2.3.0/hubclientinfo?limit=100 <nil>
+GET https://www.server.com/ocpi/2.3.0/hubclientinfo/NL/ALL <nil>
 ```
+
+## GetClientInfoFields
+
+| Field | Type | What it holds |
+| --- | --- | --- |
+| `CountryCode` | `types.CiString2` | CountryCode is country_code, required: "Country code of the requested ClientInfo object." |
+| `PartyId` | `types.CiString3` | PartyId is party_id, required: "Party ID (Provider ID) of the requested ClientInfo object." |
 
 ## Reference
 
 | Name | What it is |
 | --- | --- |
+| [`GetClientInfo`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/hubclientinfo#GetClientInfo) | GetClientInfo is the request of a Hub for a ClientInfo object in the system of a connected party, on the Receiver Interface. |
+| [`NewGetClientInfo`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/hubclientinfo#NewGetClientInfo) | NewGetClientInfo creates a GetClientInfo. |
+| [`GetClientInfoFields`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/hubclientinfo#GetClientInfoFields) | GetClientInfoFields holds the fields of a GetClientInfo. |
 | [`GetList`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/hubclientinfo#GetList) | GetList is the request for a page of the ClientInfo objects of a Hub, on the Sender Interface. |
 | [`NewGetList`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/hubclientinfo#NewGetList) | NewGetList creates a GetList. |
 | [`ParseSender`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/hubclientinfo#ParseSender) | ParseSender reads a request to the Sender Interface, which is always a GetList. |
 | [`Request`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/hubclientinfo#Request) | Request is a request of the Hub Client Info module. |
+| [`ParseReceiver`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/hubclientinfo#ParseReceiver) | ParseReceiver reads a request to the Receiver Interface: a GetClientInfo. |
 
 The full reference is on [pkg.go.dev](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/hubclientinfo).
 This package is part of [`ocpi230messages`](../README.md).

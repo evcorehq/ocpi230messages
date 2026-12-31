@@ -41,6 +41,8 @@ with the section names of Conventional Changelog. The project follows
   identifiers in the body of a PUT against the URL.
 - `hubclientinfo`: the request of the Sender Interface, GET list, and
   `ParseSender`, which reads it.
+- `hubclientinfo`: the GET of the Receiver Interface, and `ParseReceiver`,
+  which reads it.
 
 ### Bug Fixes
 
