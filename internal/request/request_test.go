@@ -298,10 +298,32 @@ func FuzzReadQuery(f *testing.F) {
 
 		if fault != nil {
 			checkFaults(t, err, fault, typeName)
-		} else if err != nil {
-			t.Errorf("got %v, want no error", err)
+
+			return
 		}
+
+		requireSameType(t, got, err)
 	})
+}
+
+// requireSameType checks that ReadQuery accepted a type without an error, and
+// reads it again after it is written in a query.
+func requireSameType(t *testing.T, accepted types.TokenType, err error) {
+	t.Helper()
+
+	if err != nil {
+		t.Fatalf("got %v, want no error", err)
+	}
+
+	query := url.Values{}
+	if accepted != "" {
+		query.Set(typeName, accepted.String())
+	}
+
+	again, err := readType(t, query.Encode())
+	if err != nil || again != accepted {
+		t.Errorf("read %q again, %v, want %q", again, err, accepted)
+	}
 }
 
 // typeIn returns the value of the parameter type that ReadQuery must return, or
