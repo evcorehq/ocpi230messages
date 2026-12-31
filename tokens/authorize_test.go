@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"net/url"
 	"reflect"
-	"slices"
 	"strings"
 	"testing"
 
@@ -119,14 +118,6 @@ func TestPostAuthorize_KeepsTheReceivedBody(t *testing.T) {
 	}
 
 	checkUnknownCopied(t, got.Unknown)
-
-	if !slices.ContainsFunc(
-		got.Unknown(), func(field ocpi230http.UnknownField) bool {
-			return field.Path == "vendor"
-		},
-	) {
-		t.Errorf("got the unknown fields %v", got.Unknown())
-	}
 }
 
 func TestParseSender_ReportsEveryFault(t *testing.T) {

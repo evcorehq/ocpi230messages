@@ -109,8 +109,7 @@ func TestPutSession_KeepsTheReceivedBody(t *testing.T) {
 	checkRequest(t, received, http.MethodPut, "/nl/stk/101", body)
 
 	got, isPut := received.(sessions.PutSession)
-	if !isPut || !reflect.DeepEqual(got.Session(), newSession(t)) ||
-		got.Unknown() == nil {
+	if !isPut || !reflect.DeepEqual(got.Session(), newSession(t)) {
 		t.Errorf("got %v", received)
 	}
 
@@ -187,20 +186,27 @@ func FuzzParseReceiver(f *testing.F) {
 	})
 }
 
-// checkUnknownCopied fails the test when a change of the unknown fields that a
-// request returns also changes the request.
+// checkUnknownCopied fails the test unless a request returns the one unknown
+// field vendor, and keeps it when a caller changes the result.
 func checkUnknownCopied(
 	t *testing.T, unknown func() []ocpi230http.UnknownField,
 ) {
 	t.Helper()
 
-	for _, field := range unknown() {
-		clear(field.Value)
+	const twice = 2
+
+	want := []ocpi230http.UnknownField{
+		{Path: "vendor", Value: json.RawMessage("1")},
 	}
 
-	for _, field := range unknown() {
-		if string(field.Value) != "1" {
-			t.Errorf("got %q, want the value as received", field.Value)
+	for range twice {
+		got := unknown()
+		if !reflect.DeepEqual(got, want) {
+			t.Fatalf("got %v, want %v", got, want)
+		}
+
+		for _, field := range got {
+			clear(field.Value)
 		}
 	}
 }

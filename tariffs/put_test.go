@@ -63,35 +63,12 @@ func TestPutTariff_KeepsTheReceivedBody(t *testing.T) {
 	checkRequest(t, received, http.MethodPut, path, body)
 
 	got, isPut := received.(tariffs.PutTariff)
-	if !isPut || got.Unknown() == nil ||
+	if !isPut ||
 		!reflect.DeepEqual(got.Tariff(), newTariff(t, tariffJSON)) {
 		t.Errorf("got %v", received)
 	}
-}
 
-func TestPutTariff_UnknownIsACopy(t *testing.T) {
-	t.Parallel()
-
-	body := strings.Replace(tariffJSON, `{`, `{ "vendor": 1, `, once)
-
-	received := must[tariffs.Request](t)(
-		tariffs.ParseReceiver(http.MethodPut, "/NL/TNM/12", []byte(body)),
-	)
-
-	got, isPut := received.(tariffs.PutTariff)
-	if !isPut {
-		t.Fatalf("got %T", received)
-	}
-
-	for _, field := range got.Unknown() {
-		clear(field.Value)
-	}
-
-	for _, field := range got.Unknown() {
-		if string(field.Value) != "1" {
-			t.Errorf("got %q, want the value as received", field.Value)
-		}
-	}
+	checkUnknownCopied(t, got.Unknown)
 }
 
 func TestPutTariff_RefusesAnotherObject(t *testing.T) {
@@ -126,4 +103,29 @@ func TestPutTariff_NeedsAValidTariff(t *testing.T) {
 
 	got, err = tariffs.ParseReceiver(http.MethodPut, "/NL//12", []byte(`{}`))
 	checkRefused(t, got, err, types.ErrEmptyValue)
+}
+
+// checkUnknownCopied fails the test unless a request returns the one unknown
+// field vendor, and keeps it when a caller changes the result.
+func checkUnknownCopied(
+	t *testing.T, unknown func() []ocpi230http.UnknownField,
+) {
+	t.Helper()
+
+	const twice = 2
+
+	want := []ocpi230http.UnknownField{
+		{Path: "vendor", Value: json.RawMessage("1")},
+	}
+
+	for range twice {
+		got := unknown()
+		if !reflect.DeepEqual(got, want) {
+			t.Fatalf("got %v, want %v", got, want)
+		}
+
+		for _, field := range got {
+			clear(field.Value)
+		}
+	}
 }
