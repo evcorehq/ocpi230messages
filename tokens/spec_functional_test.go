@@ -3,6 +3,7 @@
 package tokens_test
 
 import (
+	"io/fs"
 	"net/http"
 	"net/url"
 	"os"
@@ -54,6 +55,66 @@ func TestSpecURLs(t *testing.T) {
 	if counts[http.MethodGet] != lists ||
 		counts[http.MethodPost] != authorizations {
 		t.Errorf("got %v", counts)
+	}
+}
+
+// TestSpecBodies reads the example of the PUT and of the PATCH, each with its
+// body, and builds the same URL and body again. The Token of the PUT is an RFID
+// Token, so its URL has no type.
+func TestSpecBodies(t *testing.T) {
+	t.Parallel()
+
+	const (
+		bodyExamples = 2
+		methodGroup  = 1
+		addressGroup = 2
+		fileGroup    = 3
+	)
+
+	spec := os.DirFS("../testdata/spec")
+
+	chapter, err := fs.ReadFile(spec, "mod_tokens.asciidoc")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	examples := regexp.MustCompile(
+		`(PUT|PATCH) To URL: (https://\S+)\s+include::(\S+)\[]`,
+	).FindAllStringSubmatch(string(chapter), allExamples)
+	if len(examples) != bodyExamples {
+		t.Errorf("got %d examples, want %d", len(examples), bodyExamples)
+	}
+
+	for _, example := range examples {
+		body, err := fs.ReadFile(spec, example[fileGroup])
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		checkBody(t, example[methodGroup], example[addressGroup], body)
+	}
+}
+
+// checkBody checks that the request with the body is the same after it is read.
+func checkBody(t *testing.T, method, address string, body []byte) {
+	t.Helper()
+
+	sent, err := url.Parse(address)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	endpoint, path, _ := strings.Cut(address, moduleName)
+
+	got, err := tokens.ParseReceiver(method, path, nil, body)
+	if err != nil {
+		t.Fatalf("%s: %v", address, err)
+	}
+
+	checkSameURL(t, got, endpoint+moduleName, sent)
+
+	if got.Method() != method || string(got.Body()) != string(body) {
+		t.Errorf("got %s, %s", got.Method(), got.Body())
 	}
 }
 

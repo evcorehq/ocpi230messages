@@ -31,6 +31,7 @@ type Request interface {
 var (
 	_ Request = (*GetList)(nil)
 	_ Request = (*GetToken)(nil)
+	_ Request = (*PatchToken)(nil)
 	_ Request = (*PostAuthorize)(nil)
 	_ Request = (*PutToken)(nil)
 )

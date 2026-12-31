@@ -64,8 +64,8 @@ func ParseSender(
 	}
 }
 
-// ParseReceiver reads a request to the Receiver Interface: a [GetToken] or a
-// [PutToken].
+// ParseReceiver reads a request to the Receiver Interface: a [GetToken], a
+// [PutToken] or a [PatchToken].
 //
 // The path is the escaped part of the URL after the endpoint URL, as in
 // url.URL.EscapedPath, with or without a "/" in front. The query is that of the
@@ -74,14 +74,16 @@ func ParseSender(
 // It returns an error that wraps:
 //   - [ocpi230messages.ErrUnknownRequest] if the path does not have three
 //     segments.
-//   - [ocpi230messages.ErrMethodNotAllowed] if the method is not GET or PUT.
+//   - [ocpi230messages.ErrMethodNotAllowed] if the method is not GET, PUT or
+//     PATCH.
 //   - [ocpi230http.ErrInvalidJSON] if the body is not valid JSON.
 //
 // For any other fault it returns an error that joins one
 // *types.ValidationError for each parameter and field that is wrong. A
 // country_code, a party_id, a uid or a type in the body that is not the same as
 // in the URL is wrong. The case of an identifier makes no difference. A URL
-// without a type means RFID.
+// without a type means RFID. The other fields of a PATCH are not checked here:
+// Apply does that.
 //
 // Spec: OCPI 2.3.0 Edition 2, Tokens, Receiver Interface.
 //
@@ -101,6 +103,10 @@ func ParseReceiver(
 		return resultOf(found, err)
 	case http.MethodPut:
 		found, err := readPutToken(segments, query, body)
+
+		return resultOf(found, err)
+	case http.MethodPatch:
+		found, err := readPatchToken(segments, query, body)
 
 		return resultOf(found, err)
 	default:

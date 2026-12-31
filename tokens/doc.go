@@ -1,9 +1,6 @@
 // Package tokens has the requests of the Tokens module of OCPI 2.3.0 Edition 2:
 // their method, URL, parameters and body.
 //
-// The package is in development. It has each request of the module but
-// the PATCH.
-//
 // # Sending
 //
 // Create a request, for example with [NewPostAuthorize]. Its URL method joins
@@ -16,6 +13,11 @@
 // one to the Receiver Interface. They return one of the types of this package,
 // so use a type switch. ParseReceiver also checks that the Token in the body is
 // the one that the URL names.
+//
+// # PATCH
+//
+// The Patch method of a [PatchToken] returns the fields that change.
+// patch.Patch().Apply(stored) returns a copy of the stored Token with them.
 //
 // # The type of a Token
 //

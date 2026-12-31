@@ -13,15 +13,16 @@ with the section names of Conventional Changelog. The project follows
 - `sessions`: the requests of the Sender Interface, GET list and PUT charging
   preferences, and `ParseSender`, which reads them. A list needs `date_from`.
 - `sessions`: the requests of the Receiver Interface, GET, PUT and PATCH, and
-  `ParseReceiver`, which reads them and checks that the body has the identifiers
-  of the URL.
+  `ParseReceiver`, which reads them and checks the identifiers in the body
+  against the URL. A PATCH can leave them out.
 - `Patch` also changes a Session. `Apply` adds the `charging_periods` of the
   patch to the existing ones, as the spec says.
 - `tokens`: the requests of the Sender Interface, GET list and POST authorize,
   and `ParseSender`, which reads them. Without `type`, the type is `RFID`.
-- `tokens`: the GET and the PUT of the Receiver Interface, and `ParseReceiver`,
-  which reads them and checks that the body has the identifiers and the type of
-  the URL.
+- `tokens`: the requests of the Receiver Interface, GET, PUT and PATCH, and
+  `ParseReceiver`, which reads them and checks the identifiers and the type in
+  the body against the URL. A PATCH can leave them out.
+- `Patch` also changes a Token.
 
 ### Build System
 
@@ -29,7 +30,8 @@ with the section names of Conventional Changelog. The project follows
   of the spec, and builds them again.
 - A test does the same with the PATCH examples of that chapter and their bodies.
 - A test reads the example URLs of the Sender Interface in the Tokens chapter of
-  the spec, and builds them again.
+  the spec, and builds them again. Another does the same with the examples of a
+  PUT and a PATCH and their bodies.
 - `internal/request` reads an optional parameter of a query. The public API does
   not change.
 - `internal/receiver` holds the code of the Receiver Interface that the modules
