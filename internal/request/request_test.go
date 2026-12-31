@@ -276,6 +276,57 @@ func TestReadQuery_NamesTheParameter(t *testing.T) {
 	}
 }
 
+func FuzzReadQuery(f *testing.F) {
+	f.Add("other=1")
+	f.Add("type=a%2526")
+	f.Add("type=")
+	f.Add("type=&type=")
+	f.Add("type=%0A")
+
+	f.Fuzz(func(t *testing.T, text string) {
+		query, err := url.ParseQuery(text)
+		if err != nil {
+			return
+		}
+
+		got, err := readType(t, text)
+		want, fault := typeIn(query)
+
+		if got != want {
+			t.Errorf("got %q, want %q", got, want)
+		}
+
+		if fault != nil {
+			checkFaults(t, err, fault, typeName)
+		} else if err != nil {
+			t.Errorf("got %v, want no error", err)
+		}
+	})
+}
+
+// typeIn returns the value of the parameter type that ReadQuery must return, or
+// the error that it must wrap.
+func typeIn(query url.Values) (types.TokenType, error) {
+	values := query[typeName]
+	text := strings.Join(values, "")
+
+	switch {
+	case !query.Has(typeName):
+		return "", nil
+	case !slices.Equal(values, []string{text}):
+		return "", types.ErrInvalidValue
+	case text == "":
+		return "", types.ErrEmptyValue
+	}
+
+	value, err := types.ParseTokenType(text)
+	if err != nil {
+		return "", types.ErrInvalidValue
+	}
+
+	return value, nil
+}
+
 func TestMatch_IgnoresCase(t *testing.T) {
 	t.Parallel()
 
