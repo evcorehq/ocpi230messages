@@ -122,6 +122,7 @@ func TestParseReceiver_RefusesOtherRequests(t *testing.T) {
 func FuzzParseReceiver(f *testing.F) {
 	f.Add(http.MethodGet, tariffPath, "")
 	f.Add(http.MethodGet, "/NL/TNM/..", "")
+	f.Add(http.MethodPut, tariffPath, tariffJSON)
 	f.Add(http.MethodDelete, "/nl/tnm/%2F%3F", "")
 
 	f.Fuzz(checkReceiver)

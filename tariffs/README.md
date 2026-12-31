@@ -71,8 +71,10 @@ DELETE https://www.server.com/ocpi/2.3.0/tariffs/NL/TNM/12 <nil>
 | [`GetTariff`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/tariffs#GetTariff) | GetTariff is the request of a CPO for one of its Tariffs in the eMSP's system, on the Receiver Interface. |
 | [`NewGetTariff`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/tariffs#NewGetTariff) | NewGetTariff creates a GetTariff. |
 | [`GetTariffFields`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/tariffs#GetTariffFields) | GetTariffFields holds the fields of a GetTariff. |
+| [`PutTariff`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/tariffs#PutTariff) | PutTariff is the request of a CPO to store a new Tariff or to replace one, on the Receiver Interface. |
+| [`NewPutTariff`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/tariffs#NewPutTariff) | NewPutTariff creates a PutTariff. |
 | [`Request`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/tariffs#Request) | Request is a request of the Tariffs module. |
-| [`ParseReceiver`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/tariffs#ParseReceiver) | ParseReceiver reads a request to the Receiver Interface: a GetTariff or a DeleteTariff. |
+| [`ParseReceiver`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/tariffs#ParseReceiver) | ParseReceiver reads a request to the Receiver Interface: a GetTariff, a PutTariff or a DeleteTariff. |
 
 The full reference is on [pkg.go.dev](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/tariffs).
 This package is part of [`ocpi230messages`](../README.md).

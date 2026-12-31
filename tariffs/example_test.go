@@ -89,6 +89,37 @@ func ExampleNewGetTariff() {
 	// GET https://www.server.com/ocpi/2.3.0/tariffs/NL/TNM/12 <nil>
 }
 
+// A CPO sends a Tariff to an eMSP. The URL comes from the Tariff.
+func ExampleNewPutTariff() {
+	endpoint, _ := types.NewURL("https://www.server.com/ocpi/2.3.0/tariffs")
+
+	tariff, err := ocpi230http.Decode[types.Tariff]([]byte(`{
+		"country_code": "NL", "party_id": "TNM", "id": "12",
+		"currency": "EUR",
+		"elements": [{"price_components": [
+			{"type": "TIME", "price": 2.00, "vat": 10.0, "step_size": 300}
+		]}],
+		"tax_included": "NO", "last_updated": "2024-05-02T14:15:01Z"
+	}`))
+	if err != nil {
+		fmt.Println(err)
+
+		return
+	}
+
+	request, err := tariffs.NewPutTariff(tariff.Value)
+	if err != nil {
+		fmt.Println(err)
+
+		return
+	}
+
+	address, err := request.URL(endpoint)
+	fmt.Println(request.Method(), address, err)
+	// Output:
+	// PUT https://www.server.com/ocpi/2.3.0/tariffs/NL/TNM/12 <nil>
+}
+
 // An eMSP reads a request. The path is the part of the URL after its own
 // endpoint URL.
 func ExampleParseReceiver() {
@@ -104,6 +135,8 @@ func ExampleParseReceiver() {
 	switch request := request.(type) {
 	case tariffs.GetTariff:
 		fmt.Println("retrieve", request.TariffId())
+	case tariffs.PutTariff:
+		fmt.Println("store", request.Tariff().Id())
 	case tariffs.DeleteTariff:
 		fmt.Println("delete", request.TariffId())
 	default:

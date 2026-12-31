@@ -32,4 +32,5 @@ var (
 	_ Request = (*DeleteTariff)(nil)
 	_ Request = (*GetList)(nil)
 	_ Request = (*GetTariff)(nil)
+	_ Request = (*PutTariff)(nil)
 )

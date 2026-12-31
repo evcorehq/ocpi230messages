@@ -25,8 +25,9 @@ with the section names of Conventional Changelog. The project follows
 - `Patch` also changes a Token.
 - `tariffs`: the request of the Sender Interface, GET list, and `ParseSender`,
   which reads it.
-- `tariffs`: the GET and the DELETE of the Receiver Interface, and
-  `ParseReceiver`, which reads them.
+- `tariffs`: the requests of the Receiver Interface, GET, PUT and DELETE, and
+  `ParseReceiver`, which reads them and checks the identifiers in the body
+  against the URL.
 
 ### Build System
 
@@ -37,7 +38,7 @@ with the section names of Conventional Changelog. The project follows
   the spec, and builds them again. Another does the same with the examples of a
   PUT and a PATCH and their bodies.
 - A test does the same with the example URLs of the Sender Interface in the
-  Tariffs chapter.
+  Tariffs chapter. Another checks that the example of the PUT is refused.
 - `internal/request` reads an optional parameter of a query. The public API does
   not change.
 - `internal/receiver` holds the code of the Receiver Interface that the modules
