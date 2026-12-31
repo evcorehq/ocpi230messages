@@ -33,7 +33,8 @@ var errNotUTF8 = errors.New("the text is not valid UTF-8")
 
 // Patchable lists the classes that a [Patch] can change.
 type Patchable interface {
-	types.Location | types.EVSE | types.Connector | types.Session
+	types.Location | types.EVSE | types.Connector | types.Session |
+		types.Token
 }
 
 // Patch is the body of a PATCH request: the fields of an object T that change.

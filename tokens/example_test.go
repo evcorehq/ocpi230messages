@@ -115,3 +115,35 @@ func ExampleParseReceiver() {
 	// Output:
 	// 012345678 RFID ALWAYS
 }
+
+// A CPO puts the changes of an eMSP on the Token that it has stored.
+func ExamplePatchToken() {
+	stored, err := ocpi230http.Decode[types.Token]([]byte(`{
+		"country_code": "NL", "party_id": "TNM", "uid": "012345678",
+		"type": "RFID", "contract_id": "NL8ACC12E46L89",
+		"issuer": "TheNewMotion", "valid": true, "whitelist": "ALWAYS",
+		"last_updated": "2015-06-29T22:39:09Z"
+	}`))
+	if err != nil {
+		fmt.Println(err)
+
+		return
+	}
+
+	request, err := tokens.ParseReceiver(
+		http.MethodPatch, "/NL/TNM/012345678", nil,
+		[]byte(`{"valid": false, "last_updated": "2019-06-19T02:11:11Z"}`),
+	)
+	if err != nil {
+		fmt.Println(err)
+
+		return
+	}
+
+	if patch, isPatch := request.(tokens.PatchToken); isPatch {
+		changed, err := patch.Patch().Apply(stored.Value)
+		fmt.Println(changed.Value.Valid(), changed.Value.LastUpdated(), err)
+	}
+	// Output:
+	// false 2019-06-19T02:11:11Z <nil>
+}

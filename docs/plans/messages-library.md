@@ -212,7 +212,7 @@ Each task ends with `make check`, the godoc, the README and a line in
 ### Release v0.2.0: the modules that push objects
 
 - [x] **6. Sessions**, with the added charging periods and the preferences.
-- [ ] **7. Tokens**, with the authorization request.
+- [x] **7. Tokens**, with the authorization request.
 - [ ] **8. Tariffs and CDRs.**
 - [ ] **9. Invoice Reconciliation and Hub Client Info.**
 

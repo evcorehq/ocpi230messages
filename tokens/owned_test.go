@@ -199,5 +199,7 @@ func FuzzParseReceiver(f *testing.F) {
 	f.Add(http.MethodGet, "/NL/TNM/..", "type=%25", "")
 	f.Add(http.MethodPut, tokenPath, "type=APP_USER", tokenJSON)
 
+	f.Add(http.MethodPatch, tokenPath, "type=APP_USER", renamedJSON)
+	f.Add(http.MethodPatch, tokenPath, "", patchJSON)
 	f.Fuzz(checkParser(tokens.ParseReceiver))
 }

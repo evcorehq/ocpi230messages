@@ -10,9 +10,9 @@ method, URL, parameters and body, and PATCH.
 
 > **Status:** in development, before v1.0.0. The package
 > [locations](locations/README.md) builds and reads the requests of the
-> Locations module, and [sessions](sessions/README.md) those of the Sessions
-> module. [tokens](tokens/README.md) has the requests of the Tokens module but
-> the PATCH. The other modules come next.
+> Locations module, and [sessions](sessions/README.md) and
+> [tokens](tokens/README.md) those of the Sessions and Tokens modules. The other
+> modules come next.
 > [CHANGELOG.md](CHANGELOG.md) lists each change.
 
 ## Overview
