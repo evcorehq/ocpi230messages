@@ -96,7 +96,7 @@ func TestPutTariff_NeedsAValidTariff(t *testing.T) {
 		tariffIdName, "elements", "tax_included",
 	)
 
-	got, err = tariffs.ParseReceiver(http.MethodPut, tariffPath, nil)
+	got, err := tariffs.ParseReceiver(http.MethodPut, tariffPath, nil)
 	checkRefused(t, got, err, ocpi230http.ErrInvalidJSON)
 
 	got, err = tariffs.ParseReceiver(http.MethodPut, "/NL//12", []byte(`{}`))
