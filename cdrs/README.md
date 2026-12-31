@@ -15,49 +15,36 @@ The package reference also explains:
 
 ## Example
 
-An eMSP asks a CPO for all its CDRs, 100 at a time.
+A CPO asks an eMSP for a CDR that it posted before. The URL is the one that the
+eMSP gave in the header Location of its answer.
 
 ```go
-package main
+endpoint, _ := types.NewURL("https://www.server.com/ocpi/2.3.0/cdrs")
+location, _ := types.NewURL("https://www.server.com/ocpi/2.3.0/cdrs/1234")
 
-import (
-    "fmt"
+request, err := cdrs.NewGetCDR(location)
+if err != nil {
+    fmt.Println(err)
 
-    "github.com/evcorehq/ocpi230http"
-    "github.com/evcorehq/ocpi230messages/cdrs"
-
-    types "github.com/evcorehq/ocpi230types"
-)
-
-const (
-    noOffset = 0
-    pageSize = 100
-)
-
-func main() {
-    endpoint, _ := types.NewURL("https://www.server.com/ocpi/2.3.0/cdrs")
-    limit := pageSize
-
-    page, _ := ocpi230http.NewPageRequest(ocpi230http.PageRequestFields{
-        DateFrom: nil, DateTo: nil, Offset: noOffset, Limit: &limit,
-    })
-    request := cdrs.NewGetList(page)
-
-    address, err := request.URL(endpoint)
-    fmt.Println(request.Method(), address, err)
+    return
 }
+
+address, err := request.URL(endpoint)
+fmt.Println(request.Method(), address, err)
 ```
 
 Output:
 
 ```text
-GET https://www.server.com/ocpi/2.3.0/cdrs?limit=100 <nil>
+GET https://www.server.com/ocpi/2.3.0/cdrs/1234 <nil>
 ```
 
 ## Reference
 
 | Name | What it is |
 | --- | --- |
+| [`GetCDR`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/cdrs#GetCDR) | GetCDR is the request of a CPO for a CDR that it posted to an eMSP, on the Receiver Interface. |
+| [`NewGetCDR`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/cdrs#NewGetCDR) | NewGetCDR creates a GetCDR for the URL in the header Location. |
 | [`GetList`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/cdrs#GetList) | GetList is the request for a page of the CDRs of a CPO, on the Sender Interface. |
 | [`NewGetList`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/cdrs#NewGetList) | NewGetList creates a GetList. |
 | [`ParseSender`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/cdrs#ParseSender) | ParseSender reads a request to the Sender Interface, which is always a GetList. |

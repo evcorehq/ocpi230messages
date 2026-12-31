@@ -14,8 +14,8 @@ import (
 // system, on the Receiver Interface.
 //
 // The answer of the eMSP has the header Location, with the "URL to the newly
-// created CDR in the eMSP's system". A CDR "cannot be changed or replaced once
-// sent": to correct one, a CPO posts a Credit CDR.
+// created CDR in the eMSP's system". [NewGetCDR] takes that URL. A CDR "cannot
+// be changed or replaced once sent": to correct one, a CPO posts a Credit CDR.
 //
 // Spec: OCPI 2.3.0 Edition 2, CDRs, Receiver Interface, POST Method.
 type PostCDR struct {

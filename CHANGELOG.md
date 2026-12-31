@@ -32,6 +32,8 @@ with the section names of Conventional Changelog. The project follows
   which reads it.
 - `cdrs`: the POST of the Receiver Interface, and `ParseReceiver`, which reads
   it.
+- `cdrs`: the GET of the Receiver Interface. Its URL is the one that the eMSP
+  gave in the header `Location`.
 
 ### Build System
 
@@ -43,6 +45,7 @@ with the section names of Conventional Changelog. The project follows
   PUT and a PATCH and their bodies.
 - A test does the same with the example URLs of the Sender Interface in the
   Tariffs chapter. Another checks that the example of the PUT is refused.
+- Tests do the same with the URLs and the example of the CDRs chapter.
 - `internal/request` reads an optional parameter of a query. The public API does
   not change.
 - `internal/receiver` holds the code of the Receiver Interface that the modules
