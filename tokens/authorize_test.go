@@ -1,0 +1,127 @@
+//go:build !functional && !integration
+
+package tokens_test
+
+import (
+	"encoding/json"
+	"net/http"
+	"reflect"
+	"testing"
+
+	"github.com/evcorehq/ocpi230http"
+	"github.com/evcorehq/ocpi230messages/tokens"
+	types "github.com/evcorehq/ocpi230types"
+)
+
+const (
+	authorizePath = "/012345678/authorize"
+	locationBody  = `{"location_id":"LOC1","evse_uids":["3256"]}`
+	tokenUidName  = "token_uid"
+)
+
+// newUid returns the uid in authorizePath.
+func newUid(tb testing.TB) types.CiString36 {
+	tb.Helper()
+
+	return must[types.CiString36](tb)(types.NewCiString36("012345678"))
+}
+
+// newLocation returns the LocationReferences in locationBody.
+func newLocation(tb testing.TB) *types.LocationReferences {
+	tb.Helper()
+
+	decoded := must[ocpi230http.Decoded[types.LocationReferences]](tb)(
+		ocpi230http.Decode[types.LocationReferences](
+			json.RawMessage(locationBody),
+		),
+	)
+
+	return &decoded.Value
+}
+
+func TestPostAuthorize_NamesTheToken(t *testing.T) {
+	t.Parallel()
+
+	for _, test := range []struct {
+		fields     tokens.PostAuthorizeFields
+		wantType   types.TokenType
+		path, body string
+	}{
+		{
+			tokens.PostAuthorizeFields{
+				TokenUid: newUid(t),
+				Type:     "", LocationReferences: nil,
+			},
+			types.TokenTypeRFID, authorizePath, "",
+		},
+		{
+			tokens.PostAuthorizeFields{
+				TokenUid:           newUid(t),
+				Type:               types.TokenTypeAppUser,
+				LocationReferences: newLocation(t),
+			},
+			types.TokenTypeAppUser,
+			authorizePath + "?type=APP_USER", locationBody,
+		},
+	} {
+		sent := must[tokens.PostAuthorize](t)(
+			tokens.NewPostAuthorize(test.fields),
+		)
+		checkRequest(t, sent, http.MethodPost, test.path, test.body)
+
+		if sent.TokenUid() != test.fields.TokenUid ||
+			sent.Type() != test.wantType || !reflect.DeepEqual(
+			sent.LocationReferences(), test.fields.LocationReferences,
+		) {
+			t.Errorf("got %v, want %v", sent, test.fields)
+		}
+	}
+}
+
+func TestPostAuthorize_NeedsAToken(t *testing.T) {
+	t.Parallel()
+
+	var fields tokens.PostAuthorizeFields
+
+	_, err := tokens.NewPostAuthorize(fields)
+	checkFaults(t, err, types.ErrEmptyValue, tokenUidName)
+}
+
+// The type of the endpoint URL would name another Token, also if the request
+// has no type.
+func TestPostAuthorize_RefusesATypeInTheEndpoint(t *testing.T) {
+	t.Parallel()
+
+	for _, kind := range []types.TokenType{"", types.TokenTypeRFID} {
+		sent := must[tokens.PostAuthorize](t)(
+			tokens.NewPostAuthorize(tokens.PostAuthorizeFields{
+				TokenUid: newUid(t),
+				Type:     kind, LocationReferences: nil,
+			}),
+		)
+
+		_, err := sent.URL(
+			must[types.URL](t)(types.NewURL(endpoint + "?type=APP_USER")),
+		)
+		checkFaults(t, err, types.ErrInvalidValue, "type")
+	}
+}
+
+func TestPostAuthorize_KeepsTheQueryOfTheEndpoint(t *testing.T) {
+	t.Parallel()
+
+	sent := must[tokens.PostAuthorize](t)(
+		tokens.NewPostAuthorize(tokens.PostAuthorizeFields{
+			TokenUid: newUid(t),
+			Type:     "", LocationReferences: nil,
+		}),
+	)
+
+	got, err := sent.URL(
+		must[types.URL](t)(types.NewURL(endpoint + "?country=NL")),
+	)
+	if want := endpoint + authorizePath + "?country=NL"; err != nil ||
+		got != want {
+		t.Errorf(wantFormat, got, err, want)
+	}
+}
