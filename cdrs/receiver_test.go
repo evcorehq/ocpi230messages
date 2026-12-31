@@ -89,8 +89,8 @@ func TestPostCDR_KeepsTheReceivedBody(t *testing.T) {
 func TestNewPostCDR_NeedsAValidCDR(t *testing.T) {
 	t.Parallel()
 
-	_, err := cdrs.NewPostCDR(types.CDR{})
-	checkKind(t, err, types.ErrEmptyValue)
+	got, err := cdrs.NewPostCDR(types.CDR{})
+	checkRefused(t, got, err, types.ErrEmptyValue)
 }
 
 // The URL is not that of the endpoint, and nothing in it changes.
@@ -147,8 +147,8 @@ func TestParseReceiver_RefusesOtherRequests(t *testing.T) {
 		{http.MethodDelete, "", ocpi230messages.ErrMethodNotAllowed},
 		{http.MethodPost, "", ocpi230http.ErrInvalidJSON},
 	} {
-		_, err := cdrs.ParseReceiver(test.method, test.path, nil)
-		checkKind(t, err, test.want)
+		got, err := cdrs.ParseReceiver(test.method, test.path, nil)
+		checkRefused(t, got, err, test.want)
 	}
 }
 
@@ -160,7 +160,7 @@ func FuzzParseReceiver(f *testing.F) {
 	f.Fuzz(func(t *testing.T, method, path, body string) {
 		got, err := cdrs.ParseReceiver(method, path, []byte(body))
 		if err != nil {
-			checkListed(t, err)
+			checkListed(t, got, err)
 
 			return
 		}
