@@ -67,7 +67,8 @@ func ExampleNewPostAuthorize() {
 // endpoint URL.
 func ExampleParseSender() {
 	request, err := tokens.ParseSender(
-		http.MethodGet, "/", url.Values{"offset": {"50"}}, nil,
+		http.MethodPost, "/012345678/authorize",
+		url.Values{"type": {"APP_USER"}}, nil,
 	)
 	if err != nil {
 		fmt.Println(err)
@@ -75,9 +76,16 @@ func ExampleParseSender() {
 		return
 	}
 
-	if list, isList := request.(tokens.GetList); isList {
-		fmt.Println("from", list.Page().Offset())
+	switch request := request.(type) {
+	case tokens.GetList:
+		fmt.Println("the list", request.Page())
+	case tokens.PostAuthorize:
+		fmt.Println(request.TokenUid(), request.Type())
+		fmt.Println("has a location:", request.LocationReferences() != nil)
+	default:
+		fmt.Println(request.Method())
 	}
 	// Output:
-	// from 50
+	// 012345678 APP_USER
+	// has a location: false
 }

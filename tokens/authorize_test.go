@@ -5,7 +5,10 @@ package tokens_test
 import (
 	"encoding/json"
 	"net/http"
+	"net/url"
 	"reflect"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/evcorehq/ocpi230http"
@@ -17,6 +20,8 @@ const (
 	authorizePath = "/012345678/authorize"
 	locationBody  = `{"location_id":"LOC1","evse_uids":["3256"]}`
 	tokenUidName  = "token_uid"
+	typeName      = "type"
+	uidTooLong    = 37
 )
 
 // newUid returns the uid in authorizePath.
@@ -39,7 +44,7 @@ func newLocation(tb testing.TB) *types.LocationReferences {
 	return &decoded.Value
 }
 
-func TestPostAuthorize_NamesTheToken(t *testing.T) {
+func TestPostAuthorize_RoundTrips(t *testing.T) {
 	t.Parallel()
 
 	for _, test := range []struct {
@@ -68,6 +73,7 @@ func TestPostAuthorize_NamesTheToken(t *testing.T) {
 			tokens.NewPostAuthorize(test.fields),
 		)
 		checkRequest(t, sent, http.MethodPost, test.path, test.body)
+		checkSender(t, sent, test.path)
 
 		if sent.TokenUid() != test.fields.TokenUid ||
 			sent.Type() != test.wantType || !reflect.DeepEqual(
@@ -87,6 +93,65 @@ func TestPostAuthorize_NeedsAToken(t *testing.T) {
 	checkFaults(t, err, types.ErrEmptyValue, tokenUidName)
 }
 
+func TestPostAuthorize_KeepsTheReceivedBody(t *testing.T) {
+	t.Parallel()
+
+	body := []byte(`{ "location_id": "LOC1", "vendor": 1 }`)
+	want := string(body)
+
+	request, err := tokens.ParseSender(
+		http.MethodPost, authorizePath, nil, body,
+	)
+
+	got, isPost := request.(tokens.PostAuthorize)
+	if err != nil || !isPost {
+		t.Fatalf("got %v, %v", request, err)
+	}
+
+	clear(body)
+	clear(got.Body())
+
+	if string(got.Body()) != want {
+		t.Errorf("got %s, want %s", got.Body(), want)
+	}
+
+	if !slices.ContainsFunc(
+		got.Unknown(), func(field ocpi230http.UnknownField) bool {
+			return field.Path == "vendor"
+		},
+	) {
+		t.Errorf("got the unknown fields %v", got.Unknown())
+	}
+}
+
+func TestParseSender_ReportsEveryFault(t *testing.T) {
+	t.Parallel()
+
+	got, err := tokens.ParseSender(
+		http.MethodPost, "//authorize", url.Values{typeName: {""}},
+		[]byte(`{}`),
+	)
+	checkRefused(t, got, err, types.ErrEmptyValue)
+	checkFaults(
+		t, err, types.ErrEmptyValue, tokenUidName, typeName, "location_id",
+	)
+
+	_, err = tokens.ParseSender(
+		http.MethodPost, slash+strings.Repeat("a", uidTooLong)+"/authorize",
+		url.Values{typeName: {"RFID", "OTHER"}}, nil,
+	)
+	checkFaults(t, err, types.ErrInvalidValue, tokenUidName, typeName)
+}
+
+func TestParseSender_ReadsAnEscapedSuffix(t *testing.T) {
+	t.Parallel()
+
+	got := must[tokens.Request](t)(tokens.ParseSender(
+		http.MethodPost, "/012345678/%61uthorize", nil, nil,
+	))
+	checkRequest(t, got, http.MethodPost, authorizePath, "")
+}
+
 // The type of the endpoint URL would name another Token, also if the request
 // has no type.
 func TestPostAuthorize_RefusesATypeInTheEndpoint(t *testing.T) {
@@ -103,7 +168,7 @@ func TestPostAuthorize_RefusesATypeInTheEndpoint(t *testing.T) {
 		_, err := sent.URL(
 			must[types.URL](t)(types.NewURL(endpoint + "?type=APP_USER")),
 		)
-		checkFaults(t, err, types.ErrInvalidValue, "type")
+		checkFaults(t, err, types.ErrInvalidValue, typeName)
 	}
 }
 

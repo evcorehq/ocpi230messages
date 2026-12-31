@@ -10,33 +10,66 @@ import (
 	"github.com/evcorehq/ocpi230messages/internal/request"
 )
 
-// noSegments is the number of segments of the path of a list.
-const noSegments = 0
+const (
+	// noSegments is the number of segments of the path of a list.
+	noSegments = 0
+	// authorizeSegments is the number of segments of the path of an
+	// authorization request: the Token and authorize.
+	authorizeSegments = 2
+	tokenSegment      = 0
+	suffixSegment     = 1
+)
 
-// ParseSender reads a request to the Sender Interface: a [GetList].
+// ParseSender reads a request to the Sender Interface: a [GetList] or a
+// [PostAuthorize].
 //
 // The path is the escaped part of the URL after the endpoint URL, as in
 // url.URL.EscapedPath, with or without a "/" in front. The query is that of the
-// URL. A GET request has no body, so its body is ignored.
+// URL. A GET request has no body, so its body is ignored. The body of a
+// PostAuthorize is optional, so it can be empty.
 //
 // It returns an error that wraps:
-//   - [ocpi230messages.ErrUnknownRequest] if the path is not empty.
-//   - [ocpi230messages.ErrMethodNotAllowed] if the method is not GET.
+//   - [ocpi230messages.ErrUnknownRequest] if the path is not empty and is not
+//     that of the authorization of a Token.
+//   - [ocpi230messages.ErrMethodNotAllowed] if the method is not GET for the
+//     list, or not POST for the authorization.
+//   - [ocpi230http.ErrInvalidJSON] if the body is not valid JSON.
 //
 // For any other fault it returns an error that joins one
-// *types.ValidationError for each parameter that is wrong.
+// *types.ValidationError for each parameter and field that is wrong.
 //
 // Spec: OCPI 2.3.0 Edition 2, Tokens, Sender Interface.
 //
 //nolint:ireturn // The path and the method decide the type.
 func ParseSender(
-	method, path string, query url.Values, _ json.RawMessage,
+	method, path string, query url.Values, body json.RawMessage,
 ) (Request, error) {
-	if len(request.Segments(path)) != noSegments {
+	segments := request.Segments(path)
+
+	switch {
+	case len(segments) == noSegments:
+		return readGetList(method, query)
+	case !isAuthorize(segments):
 		return nil, ocpi230messages.ErrUnknownRequest
+	case method != http.MethodPost:
+		return nil, ocpi230messages.ErrMethodNotAllowed
+	default:
+		found, err := readPostAuthorize(segments[tokenSegment], query, body)
+
+		return resultOf(found, err)
+	}
+}
+
+// isAuthorize tells if segments, which are still escaped, are the path of the
+// authorization of a Token.
+func isAuthorize(segments []string) bool {
+	if len(segments) != authorizeSegments {
+		return false
 	}
 
-	return readGetList(method, query)
+	suffix, err := url.PathUnescape(segments[suffixSegment])
+
+	return err == nil && suffix == authorizeSegment
 }
 
 // readGetList reads a request for the list.

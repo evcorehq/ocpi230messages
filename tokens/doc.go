@@ -11,8 +11,8 @@
 //
 // # Receiving
 //
-// [ParseSender] reads the list of the Sender Interface. It does not read a
-// [PostAuthorize] yet.
+// [ParseSender] reads a request to the Sender Interface. It returns one of the
+// types of this package, so use a type switch.
 //
 // # The type of a Token
 //

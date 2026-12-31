@@ -136,13 +136,26 @@ func TestParseSender_RefusesOtherRequests(t *testing.T) {
 	t.Parallel()
 
 	for _, test := range []struct {
-		method, path string
-		want         error
+		method, path, body string
+		want               error
 	}{
-		{http.MethodPost, "", ocpi230messages.ErrMethodNotAllowed},
-		{http.MethodGet, "/012345678", ocpi230messages.ErrUnknownRequest},
+		{http.MethodPost, "", "", ocpi230messages.ErrMethodNotAllowed},
+		{
+			http.MethodGet, authorizePath, "",
+			ocpi230messages.ErrMethodNotAllowed,
+		},
+		{http.MethodPost, "/1", "", ocpi230messages.ErrUnknownRequest},
+		{http.MethodPost, "/1/other", "", ocpi230messages.ErrUnknownRequest},
+		{http.MethodPost, "/1/%zz", "", ocpi230messages.ErrUnknownRequest},
+		{
+			http.MethodPost, authorizePath + slash, "",
+			ocpi230messages.ErrUnknownRequest,
+		},
+		{http.MethodPost, authorizePath, "{", ocpi230http.ErrInvalidJSON},
 	} {
-		got, err := tokens.ParseSender(test.method, test.path, nil, nil)
+		got, err := tokens.ParseSender(
+			test.method, test.path, nil, []byte(test.body),
+		)
 		checkRefused(t, got, err, test.want)
 	}
 }
@@ -150,6 +163,9 @@ func TestParseSender_RefusesOtherRequests(t *testing.T) {
 func FuzzParseSender(f *testing.F) {
 	f.Add(http.MethodGet, "", "limit=1", "")
 	f.Add(http.MethodGet, slash, "limit=1&limit=2", "")
+	f.Add(http.MethodPost, authorizePath, "type=RFID", locationBody)
+	f.Add(http.MethodPost, "/%2F/authorize", "type=%25", "")
+	f.Add(http.MethodPost, "/../authorize", "type=", `{"a":null}`)
 
 	f.Fuzz(func(t *testing.T, method, path, rawQuery, body string) {
 		query, err := url.ParseQuery(rawQuery)
@@ -164,10 +180,9 @@ func FuzzParseSender(f *testing.F) {
 			return
 		}
 
-		text := must[string](t)(
-			got.URL(must[types.URL](t)(types.NewURL(endpoint))),
-		)
-		checkSender(t, got, strings.TrimPrefix(text, endpoint))
+		if text, sent := buildURL(t, got); sent {
+			checkSender(t, got, strings.TrimPrefix(text, endpoint))
+		}
 	})
 }
 
@@ -175,6 +190,29 @@ func FuzzParseSender(f *testing.F) {
 func parseErrors() []error {
 	return []error{
 		ocpi230messages.ErrUnknownRequest, ocpi230messages.ErrMethodNotAllowed,
-		types.ErrEmptyValue, types.ErrInvalidValue,
+		types.ErrEmptyValue, types.ErrInvalidValue, ocpi230http.ErrInvalidJSON,
 	}
+}
+
+// buildURL returns the URL of a request that was read. It returns false if the
+// request has an identifier "." or "..", which can be read, but not sent.
+func buildURL(t *testing.T, got tokens.Request) (string, bool) {
+	t.Helper()
+
+	text, err := got.URL(must[types.URL](t)(types.NewURL(endpoint)))
+	if err == nil {
+		return text, true
+	}
+
+	checkRefused(t, nil, err, types.ErrInvalidValue)
+
+	if slices.ContainsFunc(
+		types.ValidationErrors(err), func(fault *types.ValidationError) bool {
+			return fault.Value != "." && fault.Value != ".."
+		},
+	) {
+		t.Errorf("got %v, want only faults of dot segments", err)
+	}
+
+	return "", false
 }

@@ -17,16 +17,16 @@ with the section names of Conventional Changelog. The project follows
   of the URL.
 - `Patch` also changes a Session. `Apply` adds the `charging_periods` of the
   patch to the existing ones, as the spec says.
-- `tokens`: the GET list of the Sender Interface, and `ParseSender`, which reads
-  it.
-- `tokens`: the POST that asks for the authorization of a Token. Without `type`,
-  the type is `RFID`.
+- `tokens`: the requests of the Sender Interface, GET list and POST authorize,
+  and `ParseSender`, which reads them. Without `type`, the type is `RFID`.
 
 ### Build System
 
 - A test reads the example URLs of the Sender Interface in the Sessions chapter
   of the spec, and builds them again.
 - A test does the same with the PATCH examples of that chapter and their bodies.
+- A test reads the example URLs of the Sender Interface in the Tokens chapter of
+  the spec, and builds them again.
 - `internal/request` reads an optional parameter of a query. The public API does
   not change.
 - `internal/receiver` holds the code of the Receiver Interface that the modules

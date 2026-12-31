@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"net/url"
 	"slices"
 
 	"github.com/evcorehq/ocpi230http"
@@ -15,6 +16,7 @@ const (
 	tokenUidName     = "token_uid"
 	authorizeSegment = "authorize"
 	authorizeSection = "Tokens, Sender Interface, POST Method"
+	noBytes          = 0
 )
 
 // PostAuthorizeFields holds the fields of a [PostAuthorize].
@@ -119,4 +121,37 @@ func tokenParameter(value string) request.Parameter {
 	return request.Parameter{
 		Name: tokenUidName, Type: "CiString(36)", Value: value,
 	}
+}
+
+// readPostAuthorize reads a POST request to the Sender Interface. The tokenUid
+// is the segment of the path, still escaped.
+func readPostAuthorize(
+	tokenUid string, query url.Values, body json.RawMessage,
+) (PostAuthorize, error) {
+	named, pathErr := request.Read(
+		authorizeSection, tokenParameter(tokenUid), types.NewCiString36,
+	)
+	kind, typeErr := readType(authorizeSection, query)
+
+	var (
+		object  ocpi230http.Decoded[types.LocationReferences]
+		bodyErr error
+	)
+
+	// The body is optional.
+	if len(body) == noBytes {
+		body = nil
+	} else {
+		object, bodyErr = ocpi230http.Decode[types.LocationReferences](body)
+	}
+
+	err := errors.Join(pathErr, typeErr, bodyErr)
+	if err != nil {
+		return PostAuthorize{}, err
+	}
+
+	return PostAuthorize{
+		typeParameter: kind, tokenUid: named, object: object,
+		body: slices.Clone(body),
+	}, nil
 }
