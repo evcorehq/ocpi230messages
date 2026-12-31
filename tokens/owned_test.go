@@ -92,10 +92,13 @@ func TestReceiver_NeedsEachParameter(t *testing.T) {
 
 	var fields tokens.GetTokenFields
 
-	names := []string{countryCodeName, partyIdName, tokenUidName}
+	names := []string{countryCodeName, partyIdName, tokenUidName, typeName}
 
 	_, err := tokens.NewGetToken(fields)
-	checkFaults(t, err, types.ErrEmptyValue, names...)
+	checkFaults(
+		t, err, types.ErrEmptyValue,
+		countryCodeName, partyIdName, tokenUidName,
+	)
 
 	_, err = tokens.NewPutToken(types.Token{})
 	checkFaults(t, err, types.ErrEmptyValue, names...)
@@ -104,10 +107,7 @@ func TestReceiver_NeedsEachParameter(t *testing.T) {
 		http.MethodGet, "///", url.Values{typeName: {""}}, nil,
 	)
 	checkRefused(t, got, err, types.ErrEmptyValue)
-	checkFaults(
-		t, err, types.ErrEmptyValue,
-		countryCodeName, partyIdName, tokenUidName, typeName,
-	)
+	checkFaults(t, err, types.ErrEmptyValue, names...)
 }
 
 func TestPutToken_RoundTrips(t *testing.T) {
@@ -212,4 +212,18 @@ func FuzzParseReceiver(f *testing.F) {
 	f.Add(http.MethodPut, tokenPath, "type=APP_USER", tokenJSON)
 
 	f.Fuzz(checkParser(tokens.ParseReceiver))
+}
+
+// Without a type the URL would name an RFID, which is not the Token.
+func TestPutToken_NeedsAType(t *testing.T) {
+	t.Parallel()
+
+	decoded := must[ocpi230http.Decoded[types.Token]](t)(
+		ocpi230http.Decode[types.Token]([]byte(
+			strings.Replace(tokenJSON, `"APP_USER"`, `""`, once),
+		)),
+	)
+
+	_, err := tokens.NewPutToken(decoded.Value)
+	checkFaults(t, err, types.ErrEmptyValue, typeName)
 }
