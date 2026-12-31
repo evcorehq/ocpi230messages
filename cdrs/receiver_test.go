@@ -84,6 +84,17 @@ func TestPostCDR_KeepsTheReceivedBody(t *testing.T) {
 		!reflect.DeepEqual(got.CDR(), newCDR(t, cdrJSON)) {
 		t.Errorf("got %v", got)
 	}
+
+	// A change of the result does not change the request.
+	for _, field := range got.Unknown() {
+		clear(field.Value)
+	}
+
+	for _, field := range got.Unknown() {
+		if string(field.Value) != "1" {
+			t.Errorf("got %q, want the value as received", field.Value)
+		}
+	}
 }
 
 func TestNewPostCDR_NeedsAValidCDR(t *testing.T) {
