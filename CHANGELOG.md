@@ -23,6 +23,8 @@ with the section names of Conventional Changelog. The project follows
 - A test reads the example URLs of the Sender Interface in the Sessions chapter
   of the spec, and builds them again.
 - A test does the same with the PATCH examples of that chapter and their bodies.
+- `internal/request` reads an optional parameter of a query. The public API does
+  not change.
 - `internal/receiver` holds the code of the Receiver Interface that the modules
   share. The public API does not change.
 
