@@ -1,0 +1,88 @@
+//go:build !functional && !integration
+
+package tokens_test
+
+import (
+	"encoding/json"
+	"net/http"
+	"reflect"
+	"testing"
+
+	"github.com/evcorehq/ocpi230http"
+	"github.com/evcorehq/ocpi230messages/tokens"
+	types "github.com/evcorehq/ocpi230types"
+)
+
+const (
+	authorizePath = "/012345678/authorize"
+	locationBody  = `{"location_id":"LOC1","evse_uids":["3256"]}`
+	tokenUidName  = "token_uid"
+)
+
+// newUid returns the CiString(36) in text.
+func newUid(tb testing.TB, text string) types.CiString36 {
+	tb.Helper()
+
+	return must[types.CiString36](tb)(types.NewCiString36(text))
+}
+
+// newLocation returns the LocationReferences in locationBody.
+func newLocation(tb testing.TB) *types.LocationReferences {
+	tb.Helper()
+
+	decoded := must[ocpi230http.Decoded[types.LocationReferences]](tb)(
+		ocpi230http.Decode[types.LocationReferences](
+			json.RawMessage(locationBody),
+		),
+	)
+
+	return &decoded.Value
+}
+
+func TestPostAuthorize_NamesTheToken(t *testing.T) {
+	t.Parallel()
+
+	for _, test := range []struct {
+		fields     tokens.PostAuthorizeFields
+		wantType   types.TokenType
+		path, body string
+	}{
+		{
+			tokens.PostAuthorizeFields{
+				TokenUid: newUid(t, "012345678"),
+				Type:     "", LocationReferences: nil,
+			},
+			types.TokenTypeRFID, authorizePath, "",
+		},
+		{
+			tokens.PostAuthorizeFields{
+				TokenUid:           newUid(t, "012345678"),
+				Type:               types.TokenTypeAppUser,
+				LocationReferences: newLocation(t),
+			},
+			types.TokenTypeAppUser,
+			authorizePath + "?type=APP_USER", locationBody,
+		},
+	} {
+		sent := must[tokens.PostAuthorize](t)(
+			tokens.NewPostAuthorize(test.fields),
+		)
+		checkRequest(t, sent, http.MethodPost, test.path, test.body)
+
+		if sent.TokenUid() != test.fields.TokenUid ||
+			sent.Type() != test.wantType || !reflect.DeepEqual(
+			sent.LocationReferences(), test.fields.LocationReferences,
+		) {
+			t.Errorf("got %v, want %v", sent, test.fields)
+		}
+	}
+}
+
+func TestPostAuthorize_NeedsAToken(t *testing.T) {
+	t.Parallel()
+
+	var fields tokens.PostAuthorizeFields
+
+	_, err := tokens.NewPostAuthorize(fields)
+	checkFaults(t, err, types.ErrEmptyValue, tokenUidName)
+}

@@ -14,8 +14,11 @@ type Request interface {
 	// URL returns the URL of the request. The endpoint is the URL of the
 	// Tokens module in the version details of the other platform.
 	//
-	// It returns a [*types.ValidationError] if the endpoint was never set, or
-	// if it already has a parameter of the query.
+	// It returns a [*types.ValidationError] if the endpoint was never set, if
+	// a required parameter has no value, or if an identifier is "." or "..":
+	// HTTP software removes such a segment, so the request would reach another
+	// object. A parameter of the query that the endpoint has too is also an
+	// error.
 	URL(endpoint types.URL) (string, error)
 	// Body returns the JSON of the body, or nil if the request has none. For a
 	// request that was received, it is the JSON as received.
@@ -25,4 +28,7 @@ type Request interface {
 	sealed()
 }
 
-var _ Request = (*GetList)(nil)
+var (
+	_ Request = (*GetList)(nil)
+	_ Request = (*PostAuthorize)(nil)
+)

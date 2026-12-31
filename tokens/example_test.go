@@ -34,6 +34,35 @@ func ExampleNewGetList() {
 	// GET https://www.server.com/ocpi/2.3.0/tokens?limit=100 <nil>
 }
 
+// A CPO asks an eMSP if a driver can charge at one of its EVSEs.
+func ExampleNewPostAuthorize() {
+	endpoint, _ := types.NewURL("https://www.server.com/ocpi/2.3.0/tokens")
+	tokenUid, _ := types.NewCiString36("012345678")
+	locationId, _ := types.NewCiString36("LOC1")
+	evseUid, _ := types.NewCiString36("3256")
+
+	location, _ := types.NewLocationReferences(types.LocationReferencesFields{
+		LocationId: locationId, EvseUids: []types.CiString36{evseUid},
+	})
+
+	request, err := tokens.NewPostAuthorize(tokens.PostAuthorizeFields{
+		TokenUid: tokenUid, Type: types.TokenTypeRFID,
+		LocationReferences: &location,
+	})
+	if err != nil {
+		fmt.Println(err)
+
+		return
+	}
+
+	address, err := request.URL(endpoint)
+	fmt.Println(request.Method(), address, err)
+	fmt.Println(string(request.Body()))
+	// Output:
+	// POST https://www.server.com/ocpi/2.3.0/tokens/012345678/authorize?type=RFID <nil>
+	// {"location_id":"LOC1","evse_uids":["3256"]}
+}
+
 // An eMSP reads a request. The path is the part of the URL after its own
 // endpoint URL.
 func ExampleParseSender() {
