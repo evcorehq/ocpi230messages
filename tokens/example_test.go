@@ -90,6 +90,39 @@ func ExampleParseSender() {
 	// has a location: false
 }
 
+// An eMSP asks a CPO for one of its Tokens. The CPO reads the request from the
+// part of the URL after its own endpoint URL.
+func ExampleNewGetToken() {
+	endpoint, _ := types.NewURL("https://www.server.com/ocpi/2.3.0/tokens")
+	countryCode, _ := types.NewCiString2("NL")
+	partyId, _ := types.NewCiString3("TNM")
+	tokenUid, _ := types.NewCiString36("012345678")
+
+	sent, err := tokens.NewGetToken(tokens.GetTokenFields{
+		CountryCode: countryCode, PartyId: partyId, TokenUid: tokenUid,
+		Type: types.TokenTypeAppUser,
+	})
+	if err != nil {
+		fmt.Println(err)
+
+		return
+	}
+
+	address, err := sent.URL(endpoint)
+	fmt.Println(sent.Method(), address, err)
+
+	received, err := tokens.ParseReceiver(
+		http.MethodGet, "/NL/TNM/012345678",
+		url.Values{"type": {"APP_USER"}}, nil,
+	)
+	if get, isGet := received.(tokens.GetToken); isGet {
+		fmt.Println(get.PartyId(), get.TokenUid(), get.Type(), err)
+	}
+	// Output:
+	// GET https://www.server.com/ocpi/2.3.0/tokens/NL/TNM/012345678?type=APP_USER <nil>
+	// TNM 012345678 APP_USER <nil>
+}
+
 // A CPO reads a Token that an eMSP sends. The Token in the body must be the one
 // that the URL names. Without the parameter type, that is an RFID.
 func ExampleParseReceiver() {

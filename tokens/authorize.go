@@ -53,7 +53,8 @@ type PostAuthorize struct {
 
 // NewPostAuthorize creates a [PostAuthorize]. It returns a
 // [*types.ValidationError] that wraps [types.ErrEmptyValue] if TokenUid is
-// empty, and the errors of ocpi230http.Encode for the LocationReferences.
+// empty, or [types.ErrInvalidValue] if [types.ParseTokenType] refuses Type, and
+// the errors of ocpi230http.Encode for the LocationReferences.
 func NewPostAuthorize(fields PostAuthorizeFields) (PostAuthorize, error) {
 	var (
 		object  ocpi230http.Decoded[types.LocationReferences]
@@ -66,18 +67,20 @@ func NewPostAuthorize(fields PostAuthorizeFields) (PostAuthorize, error) {
 		body, bodyErr = ocpi230http.Encode(object.Value)
 	}
 
+	kind, typeErr := newType(authorizeSection, fields.Type)
+
 	err := errors.Join(
 		request.Require(
 			authorizeSection, tokenParameter(fields.TokenUid.Value()),
 		),
-		bodyErr,
+		typeErr, bodyErr,
 	)
 	if err != nil {
 		return PostAuthorize{}, err
 	}
 
 	return PostAuthorize{
-		typeParameter: typeParameter(fields.Type), tokenUid: fields.TokenUid,
+		typeParameter: kind, tokenUid: fields.TokenUid,
 		object: object, body: body,
 	}, nil
 }

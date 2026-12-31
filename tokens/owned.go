@@ -81,8 +81,9 @@ type GetToken struct {
 }
 
 // NewGetToken creates a [GetToken]. It returns an error that joins one
-// [*types.ValidationError] for each required parameter that is empty, which
-// wraps [types.ErrEmptyValue].
+// [*types.ValidationError] for each fault. A required parameter that is empty
+// wraps [types.ErrEmptyValue]. A Type that [types.ParseTokenType] refuses wraps
+// [types.ErrInvalidValue].
 func NewGetToken(fields GetTokenFields) (GetToken, error) {
 	named := target{
 		owner: receiver.Owner{
@@ -91,14 +92,16 @@ func NewGetToken(fields GetTokenFields) (GetToken, error) {
 		tokenUid: fields.TokenUid,
 	}
 
-	err := request.Require(getSection, named.parameters()...)
+	kind, typeErr := newType(getSection, fields.Type)
+
+	err := errors.Join(
+		request.Require(getSection, named.parameters()...), typeErr,
+	)
 	if err != nil {
 		return GetToken{}, err
 	}
 
-	return GetToken{
-		target: named, typeParameter: typeParameter(fields.Type),
-	}, nil
+	return GetToken{target: named, typeParameter: kind}, nil
 }
 
 // Method returns "GET".
