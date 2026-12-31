@@ -151,7 +151,7 @@ func (p PutSession) Session() types.Session { return p.object.Value }
 
 // Unknown returns the fields of a received body that the spec does not name.
 func (p PutSession) Unknown() []ocpi230http.UnknownField {
-	return slices.Clone(p.object.Unknown)
+	return request.CloneUnknown(p.object.Unknown)
 }
 
 // Body returns the JSON of the Session. For a request that was received, it is

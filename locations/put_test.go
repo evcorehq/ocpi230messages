@@ -166,18 +166,10 @@ func TestParseReceiver_ReadsEachPut(t *testing.T) {
 func TestParseReceiver_ReturnsUnknownFields(t *testing.T) {
 	t.Parallel()
 
-	const field = "vendor"
-
-	body := `{"` + field + `":1,` + strings.TrimPrefix(evseJSON, "{")
-	got := receive[locations.PutEVSE](t, evsePath, body).Unknown()
-
-	if !slices.EqualFunc(got, []string{field}, func(
-		each ocpi230http.UnknownField, path string,
-	) bool {
-		return each.Path == path
-	}) {
-		t.Errorf("got %v", got)
-	}
+	body := `{"vendor":1,` + strings.TrimPrefix(evseJSON, "{")
+	checkUnknownCopied(
+		t, receive[locations.PutEVSE](t, evsePath, body).Unknown,
+	)
 }
 
 func TestParseReceiver_BodyMustMatchTheURL(t *testing.T) {
@@ -285,6 +277,31 @@ func BenchmarkParseReceiver(b *testing.B) {
 		_, err := locations.ParseReceiver(http.MethodPut, evsePath, body)
 		if err != nil {
 			b.Fatal(err)
+		}
+	}
+}
+
+// checkUnknownCopied fails the test unless a request returns the one unknown
+// field vendor, and keeps it when a caller changes the result.
+func checkUnknownCopied(
+	t *testing.T, unknown func() []ocpi230http.UnknownField,
+) {
+	t.Helper()
+
+	const twice = 2
+
+	want := []ocpi230http.UnknownField{
+		{Path: "vendor", Value: json.RawMessage(`1`)},
+	}
+
+	for range twice {
+		got := unknown()
+		if !reflect.DeepEqual(got, want) {
+			t.Fatalf("got %v, want %v", got, want)
+		}
+
+		for _, field := range got {
+			clear(field.Value)
 		}
 	}
 }

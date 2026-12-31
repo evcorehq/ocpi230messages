@@ -219,13 +219,7 @@ func TestPutChargingPreferences_KeepsTheReceivedBody(t *testing.T) {
 		t.Errorf("got %s, want %s", got.Body(), want)
 	}
 
-	for _, field := range got.Unknown() {
-		if field.Path == "vendor" {
-			return
-		}
-	}
-
-	t.Errorf("got the unknown fields %v", got.Unknown())
+	checkUnknownCopied(t, got.Unknown)
 }
 
 func TestPutChargingPreferences_NeedsASession(t *testing.T) {
