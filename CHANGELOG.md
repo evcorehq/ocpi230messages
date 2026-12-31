@@ -34,6 +34,8 @@ with the section names of Conventional Changelog. The project follows
   it.
 - `cdrs`: the GET of the Receiver Interface. Its URL is the one that the eMSP
   gave in the header `Location`.
+- `invoicereconciliation`: the request of the Sender Interface, GET list, and
+  `ParseSender`, which reads it.
 
 ### Bug Fixes
 
