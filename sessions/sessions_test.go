@@ -81,6 +81,20 @@ func checkFaults(t *testing.T, err, sentinel error, fields ...string) {
 	}
 }
 
+// checkDotSegments checks that each fault in err is an identifier "." or "..",
+// the only ones that a URL cannot hold.
+func checkDotSegments(t *testing.T, err error) {
+	t.Helper()
+
+	if slices.ContainsFunc(
+		types.ValidationErrors(err), func(fault *types.ValidationError) bool {
+			return fault.Value != "." && fault.Value != ".."
+		},
+	) {
+		t.Errorf("got %v, want only faults of dot segments", err)
+	}
+}
+
 // checkRequest checks the method, the URL and the body of a request.
 func checkRequest(
 	t *testing.T, got sessions.Request, method, path, body string,
@@ -260,6 +274,20 @@ func TestParseSender_ReportsEveryFault(t *testing.T) {
 	checkFaults(t, err, types.ErrInvalidValue, sessionIdName)
 }
 
+func TestParseSender_ReadsAnEscapedSuffix(t *testing.T) {
+	t.Parallel()
+
+	got, err := sessions.ParseSender(
+		http.MethodPut, "/1234/charging%5Fpreferences",
+		nil, []byte(preferencesBody),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	checkRequest(t, got, http.MethodPut, preferencesPath, preferencesBody)
+}
+
 func TestParseSender_RefusesOtherRequests(t *testing.T) {
 	t.Parallel()
 
@@ -276,6 +304,7 @@ func TestParseSender_RefusesOtherRequests(t *testing.T) {
 		{http.MethodGet, "/1234", ocpi230messages.ErrUnknownRequest},
 		{http.MethodPut, "/1234", ocpi230messages.ErrUnknownRequest},
 		{http.MethodPut, "/1234/other", ocpi230messages.ErrUnknownRequest},
+		{http.MethodPut, "/1234/%zz", ocpi230messages.ErrUnknownRequest},
 		{
 			http.MethodPut, preferencesPath + slash,
 			ocpi230messages.ErrUnknownRequest,
@@ -336,6 +365,7 @@ func checkRoundTrip(t *testing.T, want sessions.Request, address types.URL) {
 	if err != nil {
 		// "." and ".." can be read, but not sent.
 		checkFaults(t, err, types.ErrInvalidValue, sessionIdName)
+		checkDotSegments(t, err)
 
 		return
 	}
