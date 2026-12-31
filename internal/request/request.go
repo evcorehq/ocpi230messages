@@ -24,6 +24,8 @@ const (
 	fragmentMark = "#"
 	parameterAnd = "&"
 	noSegments   = 0
+	noValues     = 0
+	oneValue     = 1
 
 	urlType    = "URL"
 	urlSection = "Types, URL"
@@ -211,6 +213,47 @@ func Read[T any](
 	value, err := create(text)
 	if err != nil {
 		return zero, inField(segment.Name, err)
+	}
+
+	return value, nil
+}
+
+// ReadQuery returns the value of an optional parameter of a query, created with
+// create, or the zero value if the query does not have it. The name, the type
+// and the section are those of the table that lists the parameter.
+//
+// It returns the errors of create with the name of the parameter as their
+// field. It also returns a [*types.ValidationError] that wraps:
+//   - [types.ErrEmptyValue] if the parameter is there without a value.
+//   - [types.ErrInvalidValue] if it is there more than once.
+//
+//nolint:ireturn // T is a concrete type of ocpi230types.
+func ReadQuery[T any](
+	section, name, typeName string,
+	query url.Values,
+	create func(value string) (T, error),
+) (T, error) {
+	var zero T
+
+	values := query[name]
+	found := Parameter{
+		Name: name, Type: typeName, Value: strings.Join(values, parameterAnd),
+	}
+
+	switch {
+	case len(values) == noValues:
+		return zero, nil
+	case len(values) > oneValue:
+		return zero, refused(
+			found, "the parameter must be present once", section,
+		)
+	case found.Value == "":
+		return zero, refused(found, "the parameter needs a value", section)
+	}
+
+	value, err := create(found.Value)
+	if err != nil {
+		return zero, inField(name, err)
 	}
 
 	return value, nil

@@ -16,6 +16,7 @@ and reads a text field of a body.
 | --- | --- |
 | [`Match`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/internal/request#Match) | Match returns a \*types.ValidationError that wraps types.ErrInvalidValue if inBody is not the same as inURL, ignoring case. |
 | [`Read`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/internal/request#Read) | Read returns the value of a segment of a path, created with create. |
+| [`ReadQuery`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/internal/request#ReadQuery) | ReadQuery returns the value of an optional parameter of a query, created with create, or the zero value if the query does not have it. |
 | [`ReadText`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/internal/request#ReadText) | ReadText returns the value of a field that is a JSON string, created with create. |
 | [`Require`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/internal/request#Require) | Require returns an error that joins one \*types.ValidationError for each parameter without a value, which wraps types.ErrEmptyValue. |
 | [`Segments`](https://pkg.go.dev/github.com/evcorehq/ocpi230messages/internal/request#Segments) | Segments returns the segments of path, the escaped part of a URL after the endpoint URL. |

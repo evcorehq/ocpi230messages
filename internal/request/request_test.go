@@ -22,6 +22,7 @@ const (
 	endpoint     = "https://www.server.com" + endpointPath
 	locationName = "location_id"
 	evseName     = "evse_uid"
+	typeName     = "type"
 	idType       = "CiString(36)"
 	locationId   = "LOC1"
 	evseUID      = "3256"
@@ -227,6 +228,125 @@ func TestRead_NamesTheParameter(t *testing.T) {
 		)
 		checkFaults(t, err, sentinel, locationName)
 	}
+}
+
+// readType returns the parameter type of the query in text.
+func readType(t *testing.T, text string) (types.TokenType, error) {
+	t.Helper()
+
+	query, err := url.ParseQuery(text)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return request.ReadQuery(
+		section, typeName, "TokenType", query, types.ParseTokenType,
+	)
+}
+
+func TestReadQuery_ReadsAnOptionalParameter(t *testing.T) {
+	t.Parallel()
+
+	for text, want := range map[string]types.TokenType{
+		"": "", "other=1": "", "type=RFID": types.TokenTypeRFID,
+		"type=a%2526": "a%26",
+	} {
+		got, err := readType(t, text)
+		if err != nil || got != want {
+			t.Errorf("%q: got %q, %v, want %q", text, got, err, want)
+		}
+	}
+}
+
+func TestReadQuery_NamesTheParameter(t *testing.T) {
+	t.Parallel()
+
+	for text, want := range map[string]error{
+		"type": types.ErrEmptyValue, "type=": types.ErrEmptyValue,
+		"type=&type=":         types.ErrInvalidValue,
+		"type=RFID&type=RFID": types.ErrInvalidValue,
+		"type=%0A":            types.ErrInvalidValue,
+	} {
+		got, err := readType(t, text)
+		if got != "" {
+			t.Errorf("%q: got %q, want no value", text, got)
+		}
+
+		checkFaults(t, err, want, typeName)
+	}
+}
+
+func FuzzReadQuery(f *testing.F) {
+	f.Add("other=1")
+	f.Add("type=a%2526")
+	f.Add("type=")
+	f.Add("type=&type=")
+	f.Add("type=%0A")
+
+	f.Fuzz(func(t *testing.T, text string) {
+		query, err := url.ParseQuery(text)
+		if err != nil {
+			return
+		}
+
+		got, err := readType(t, text)
+		want, fault := typeIn(query)
+
+		if got != want {
+			t.Errorf("got %q, want %q", got, want)
+		}
+
+		if fault != nil {
+			checkFaults(t, err, fault, typeName)
+
+			return
+		}
+
+		requireSameType(t, got, err)
+	})
+}
+
+// requireSameType checks that ReadQuery accepted a type without an error, and
+// reads it again after it is written in a query.
+func requireSameType(t *testing.T, accepted types.TokenType, err error) {
+	t.Helper()
+
+	if err != nil {
+		t.Fatalf("got %v, want no error", err)
+	}
+
+	query := url.Values{}
+	if accepted != "" {
+		query.Set(typeName, accepted.String())
+	}
+
+	again, err := readType(t, query.Encode())
+	if err != nil || again != accepted {
+		t.Errorf("read %q again, %v, want %q", again, err, accepted)
+	}
+}
+
+// typeIn returns the value of the parameter type that ReadQuery must return, or
+// the error that it must wrap.
+func typeIn(query url.Values) (types.TokenType, error) {
+	values := query[typeName]
+	text := strings.Join(values, "")
+
+	switch {
+	case !query.Has(typeName):
+		return "", nil
+	case !slices.Equal(values, []string{text}):
+		return "", types.ErrInvalidValue
+	case text == "":
+		return "", types.ErrEmptyValue
+	}
+
+	value, err := types.ParseTokenType(text)
+	if err != nil {
+		return "", types.ErrInvalidValue
+	}
+
+	return value, nil
 }
 
 func TestMatch_IgnoresCase(t *testing.T) {
